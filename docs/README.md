@@ -5,6 +5,7 @@ maintained guides below to distinguish local operations from retained results.
 
 - [Local data workflow and offline verification](workflow.md)
 - [Manuscript source and section order](manuscript/README.md)
+- [Working on the manuscript](manuscript/AGENTS.md)
 - [Reproduce the manuscript PDF and HTML](rendering.md)
 - [Community roadmap](roadmap.md)
 
