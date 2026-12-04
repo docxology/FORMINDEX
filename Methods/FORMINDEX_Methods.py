@@ -81,70 +81,53 @@ def load_bibtex(file_path):
     records = process_bibtex(absolute_path, detected_encoding)  # Process the BibTeX file
     return records
 
-def process_bibtex(file_path, encoding='utf-8'):
-    """Process the BibTeX file and extract records with custom parsing."""
+def _field_value(value):
+    """Read a braced field, ignoring a following FORMIS record terminator."""
+    value = value.strip().rstrip(',').strip()
+    if value.startswith('{'):
+        depth = 0
+        for token in re.finditer(r'\\.|[{}]', value):
+            if token[0] == '{':
+                depth += 1
+            elif token[0] == '}':
+                depth -= 1
+                if depth == 0:
+                    if value[token.end():].strip() in ('', '}'):
+                        return value[1:token.start()]
+                    break
+    return value
+
+
+def _read_bibtex_records(lines):
     records = []
-    current_entry = {}
-    entry_type = None
-    in_entry = False
-    
-    try:
-        with open(file_path, 'r', encoding=encoding) as file:
-            for line in file:
-                line = line.strip()
-                
-                if line.startswith('@'):
-                    # Start of a new entry
-                    if current_entry:
-                        records.append(current_entry)
-                    current_entry = {}
-                    entry_type = line[1:].split('{')[0].lower()
-                    current_entry['ref_type'] = entry_type
-                    in_entry = True
-                elif '=' in line and in_entry:
-                    # Field in the current entry
-                    key, value = line.split('=', 1)
-                    key = key.strip().lower()
-                    value = value.strip().strip(',').strip()
-                    if value.startswith('{') and value.endswith('}'):
-                        value = value[1:-1]
-                    current_entry[key] = value
-                elif line == '}' and in_entry:
-                    # End of the current entry
-                    records.append(current_entry)
-                    current_entry = {}
-                    in_entry = False
-        
-        # Add the last entry if it exists
-        if current_entry:
-            records.append(current_entry)
-    
-    except UnicodeDecodeError as e:
-        print(f"Error decoding file with {encoding} encoding: {e}")
-        print("Attempting to read file as binary and decode manually...")
-        
-        with open(file_path, 'rb') as file:
-            content = file.read()
-        
-        # Try common encodings
-        for enc in ['utf-8', 'iso-8859-1', 'windows-1252']:
-            try:
-                decoded_content = content.decode(enc)
-                print(f"Successfully decoded with {enc} encoding")
-                # Process the decoded content
-                # (You may need to adapt this part to work with a string instead of a file)
-                for line in decoded_content.split('\n'):
-                    # Process each line as before
-                    # (Copy the logic from the previous try block)
-                    pass
-                break
-            except UnicodeDecodeError:
-                continue
-        else:
-            print("Failed to decode the file with common encodings")
-            return []
-    
+    entry = {}
+    for line in lines:
+        line = line.strip()
+        if line.startswith('@'):
+            if entry:
+                records.append(entry)
+            entry = {'ref_type': line[1:].split('{')[0].lower()}
+        elif entry and '=' in line:
+            key, value = line.split('=', 1)
+            entry[key.strip().lower()] = _field_value(value)
+        elif entry and line == '}':
+            records.append(entry)
+            entry = {}
+    if entry:
+        records.append(entry)
     return records
+
+
+def process_bibtex(file_path, encoding='utf-8'):
+    """Parse FORMIS records, restarting from the beginning on a decoding error."""
+    for candidate in dict.fromkeys((encoding or 'utf-8-sig', 'utf-8-sig', 'cp1252', 'latin-1')):
+        try:
+            with open(file_path, encoding=candidate) as stream:
+                return _read_bibtex_records(stream)
+        except UnicodeDecodeError:
+            # Latin-1 accepts every byte, so the last candidate always decodes.
+            continue
+
 
 def process_endnote_xml(root):
     """Process the parsed EndNote XML and extract records."""

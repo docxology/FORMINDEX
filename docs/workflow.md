@@ -22,11 +22,18 @@ copy of the same fixture, and `--figure PATH` to write the manuscript chart.
 ## Work with the full export
 
 Use a disposable copy when regenerating the retained artifacts. The
-following scripts have fixed paths rather than flags.
+following scripts have fixed paths rather than flags. Run them with the same
+Python environment used for the sample check above.
+
+The retained full JSON in `Initial_Files/` and the derived JSON files in
+`Targeted_Bibliographies/` are historical exports. Their year strings may
+include an extra closing brace and space. To work with normalized years,
+run `python Scripts/Read_in_FORMIS.py` and then
+`python Scripts/Generate_Target_Bibliographies.py` in the disposable copy.
 
 | Script | Input and behavior |
 | --- | --- |
-| [Read_in_FORMIS.py](../Scripts/Read_in_FORMIS.py) | Calls pip in a script-local virtual environment on direct invocation, then reads the full BibTeX input and writes the sibling `FORMIS_2024_July_Bibtex.json`. Install the shared imports in the invoking interpreter too. |
+| [Read_in_FORMIS.py](../Scripts/Read_in_FORMIS.py) | Reads the full BibTeX input with the invoking Python and writes the sibling `FORMIS_2024_July_Bibtex.json`. |
 | [Generate_Target_Bibliographies.py](../Scripts/Generate_Target_Bibliographies.py) | Reads the converted JSON and writes `Targeted_Bibliographies/<term>/<term>_bibliography.json` for each matched term. Edit `TARGET_BIBLIOGRAPHIES` to change the list. Multiple membership and substring collisions are possible. |
 | [Visualize_FORMIS.py](../Scripts/Visualize_FORMIS.py) | Reads the full and targeted JSONs and writes per-topic outputs under `Visualizations/`. Set `MPLBACKEND=Agg` in a headless session. |
 | [Keyword_Analysis.py](../Scripts/Keyword_Analysis.py) | Reads the same full and targeted JSONs and writes keyword and location charts under `Visualizations/`. |
