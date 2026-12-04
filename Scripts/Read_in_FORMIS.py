@@ -1,7 +1,5 @@
 import sys
 import os
-import venv
-import subprocess
 import json
 import logging
 
@@ -13,29 +11,8 @@ sys.path.append(parent_dir)
 # Set up logging
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 
-def create_and_use_venv():
-    venv_dir = os.path.join(script_dir, 'venv')
-    
-    if not os.path.exists(venv_dir):
-        logging.info("Creating virtual environment...")
-        venv.create(venv_dir, with_pip=True)
-    
-    # Get path to the venv's Python interpreter
-    venv_python = os.path.join(venv_dir, 'bin', 'python')
-    
-    # Install required packages
-    required_packages = ['bibtexparser', 'chardet', 'matplotlib', 'seaborn', 'wordcloud', 'scikit-learn', 'numpy']
-    for package in required_packages:
-        logging.info(f"Installing {package}...")
-        subprocess.check_call([venv_python, '-m', 'pip', 'install', package])
-    
-    logging.info("Virtual environment set up and packages installed.")
-    
-    return venv_python
-
-def main(venv_python):
+def main():
     # Import the necessary functions from FORMINDEX_Methods
-    sys.path.append(parent_dir)
     from Methods.FORMINDEX_Methods import load_bibtex, export_to_json
     
     # Load BibTeX records
@@ -83,5 +60,4 @@ def main(venv_python):
     return bibtex_records
 
 if __name__ == "__main__":
-    venv_python = create_and_use_venv()
-    main(venv_python)
+    main()

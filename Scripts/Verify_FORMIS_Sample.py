@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from Methods.FORMINDEX_Methods import export_to_json, load_bibtex
+from Methods.FORMINDEX_Methods import export_to_json, load_bibtex, process_bibtex
 from Scripts.Generate_Target_Bibliographies import (
     TARGET_BIBLIOGRAPHIES,
     generate_targeted_bibliographies,
@@ -36,6 +36,8 @@ def verify(sample):
     )
     targets = generate_targeted_bibliographies(records)
     assert len(records) == headers == 317
+    years = {record.get("year") for record in records}
+    assert {"1975", "1998(1997)"} <= years
     assert types == EXPECTED_TYPES
     assert len(TARGET_BIBLIOGRAPHIES) == 23
     assert len(targets) == 15
@@ -49,6 +51,11 @@ def verify(sample):
 
     with TemporaryDirectory() as temp:
         path = Path(temp)
+        latin1 = path / "latin1.bib"
+        latin1.write_bytes("@article{one,\nTitle = {Café},\nYear = {1975} }\n".encode("latin-1"))
+        assert process_bibtex(latin1, "utf-8") == [
+            {"ref_type": "article", "title": "Café", "year": "1975"}
+        ]
         export_to_json(records, path / "sample.json")
         assert load_formis_data(path / "sample.json") == records
         save_targeted_bibliographies(targets, path / "targets")
