@@ -4,6 +4,7 @@ FORMINDEX works with the July 2024 FORMIS ant-literature export. Use the
 maintained guides below to distinguish local operations from retained results.
 
 - [Local data workflow and offline verification](workflow.md)
+- [Bibliographic script and file interfaces](api/README.md)
 - [Manuscript source and section order](manuscript/README.md)
 - [Working on the manuscript](manuscript/AGENTS.md)
 - [Reproduce the manuscript PDF and HTML](rendering.md)
