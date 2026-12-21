@@ -1,5 +1,10 @@
-# Verified by running Scripts/Verify_FORMIS_Sample.py on the retained sample.
+# Follow docs/workflow.md#verify-the-retained-sample for environment setup.
+# Run from the repository root: python Scripts/Verify_FORMIS_Sample.py
+# Verified fixture: Initial_Files/FORMIS 2024(July)-Bibtext_316_sample.txt
+# Frozen revision: 4f37334a71cb21e79c6d6673e80880e8b9074c94
+# Fixture SHA-256: 116d66e86d5ef159288633995cff4073dbbe83f966e9a0c33e515f69046226ea
 claims:
+  - {claim_id: sample-decoded-headings, value: 317, artifact_path: Scripts/Verify_FORMIS_Sample.py}
   - {claim_id: sample-records, value: 317, artifact_path: Scripts/Verify_FORMIS_Sample.py}
   - {claim_id: sample-articles, value: 198, artifact_path: Scripts/Verify_FORMIS_Sample.py}
   - {claim_id: sample-technical-reports, value: 85, artifact_path: Scripts/Verify_FORMIS_Sample.py}
@@ -10,3 +15,6 @@ claims:
   - {claim_id: nonempty-terms, value: 15, artifact_path: Scripts/Verify_FORMIS_Sample.py}
   - {claim_id: topic-memberships, value: 580, artifact_path: Scripts/Verify_FORMIS_Sample.py}
   - {claim_id: foraging-memberships, value: 47, artifact_path: Scripts/Verify_FORMIS_Sample.py}
+  # These are literal metadata matches in the retained bibliographic sample.
+  - {claim_id: sample-art-memberships, value: 317, artifact_path: Scripts/Verify_FORMIS_Sample.py}
+  - {claim_id: sample-part-of-formis-notes, value: 317, artifact_path: Scripts/Verify_FORMIS_Sample.py}
