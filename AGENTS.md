@@ -36,8 +36,10 @@ do not renumber.
 
 ## Running
 
-Scripts are run directly with `python3` from the repository root. Dependencies
-come from whatever is already installed — there is no lockfile. Confirm the
+Run scripts directly with `python3` from the repository root unless the
+[workflow guide](docs/workflow.md#work-with-the-full-export) specifies another
+working directory. Run `Location_Analysis.py` from `Scripts/` so its relative
+paths resolve. There is no lockfile. Confirm the
 imports a script needs before running it, and prefer adding a requirements file
 over silently widening the environment.
 
