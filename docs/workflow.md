@@ -35,8 +35,8 @@ run `python Scripts/Read_in_FORMIS.py` and then
 | --- | --- |
 | [Read_in_FORMIS.py](../Scripts/Read_in_FORMIS.py) | Reads the full BibTeX input with the invoking Python and writes the sibling `FORMIS_2024_July_Bibtex.json`. |
 | [Generate_Target_Bibliographies.py](../Scripts/Generate_Target_Bibliographies.py) | Reads the converted JSON and writes `Targeted_Bibliographies/<term>/<term>_bibliography.json` for each matched term. Edit `TARGET_BIBLIOGRAPHIES` to change the list. Multiple membership and substring collisions are possible. |
-| [Visualize_FORMIS.py](../Scripts/Visualize_FORMIS.py) | Reads the full and targeted JSONs and writes per-topic outputs under `Visualizations/`. Set `MPLBACKEND=Agg` in a headless session. |
-| [Keyword_Analysis.py](../Scripts/Keyword_Analysis.py) | Reads the same full and targeted JSONs and writes keyword and location charts under `Visualizations/`. |
+| [Visualize_FORMIS.py](../Scripts/Visualize_FORMIS.py) | Reads the full and targeted JSONs and writes per-topic outputs under `Visualizations/`. Set `MPLBACKEND=Agg` in a headless session. If the optional location import succeeds, the map step fetches country polygons. |
+| [Keyword_Analysis.py](../Scripts/Keyword_Analysis.py) | Reads the same full and targeted JSONs and writes location charts and a keyword-and-location text summary under `Visualizations/`. |
 | [Location_Analysis.py](../Scripts/Location_Analysis.py) | Run from `Scripts/` so its relative paths resolve. Imports additional `geopandas` and `fuzzywuzzy` dependencies. Its publication map downloads Natural Earth country polygons. Keep this step separate from offline verification. |
 
 Historical model scripts and their committed outputs remain under
