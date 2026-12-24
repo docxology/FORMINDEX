@@ -13,12 +13,12 @@ for path in (ROOT, ROOT / "LLM_Methods", ROOT / "Scripts"):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
-# Location_Analysis imports geopandas at module scope; stub it out so the
-# pure address-resolution helpers can be tested without the geospatial stack.
+os.environ.setdefault("MPLBACKEND", "Agg")
+
+# Location_Analysis imports geopandas at module scope; stub it so the pure
+# address-resolution helpers can be tested without the geospatial stack.
 if "geopandas" not in sys.modules:
     sys.modules["geopandas"] = types.ModuleType("geopandas")
-
-os.environ.setdefault("OPENAI_API_KEY", "test-key")
 
 from Methods.FORMINDEX_Methods import _read_bibtex_records, perform_topic_modeling
 from Scripts.Location_Analysis import resolve_address_country

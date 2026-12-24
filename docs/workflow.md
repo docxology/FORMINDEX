@@ -60,8 +60,12 @@ python LLM_Methods/2_llm_write_summary.py
 python LLM_Methods/3_translate_summary.py
 ```
 
-Existing outputs in `LLM_Methods/Inputs_and_Outputs/LLM_Written_Summary/` are
-skipped, so re-running the summary step only processes new inputs.
+Existing outputs in `LLM_Methods/Inputs_and_Outputs/LLM_Written_Summary/` and
+`LLM_Methods/Inputs_and_Outputs/Translated_Summaries/` are skipped, so
+re-running only processes new inputs. Pass `--force` to
+`3_translate_summary.py` to overwrite existing translations. A run that hits a
+provider error writes neither a summary nor a translation, so the next run
+retries it.
 
 ## Attribution and reuse
 

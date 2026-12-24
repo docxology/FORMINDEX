@@ -298,20 +298,39 @@ def create_abstract_continents():
     }
     return continents
 
-def create_world_map_heatmap(bibtex_records, output_dir):
-    # Extract all possible locations from the records
-    all_locations = []
+def aggregate_country_counts(bibtex_records, known_locations):
+    """Resolve each address to a canonical country and aggregate the counts."""
+    country_counts = Counter()
+    unmatched = Counter()
+    total_addresses = 0
     for record in bibtex_records:
-        address = record.get('address', '')
-        if address:
-            parts = [part.strip() for part in address.split(',')]
-            all_locations.extend(parts)
-    
-    location_counts = Counter(all_locations)
+        address = record.get('address', '').strip()
+        if not address:
+            continue
+        total_addresses += 1
+        country = resolve_address_country(address, known_locations)
+        if country:
+            country_counts[country] += 1
+        else:
+            unmatched[address.split(',')[-1].strip()] += 1
+    return country_counts, unmatched, total_addresses
 
-    # Get coordinates
+
+def create_world_map_heatmap(bibtex_records, output_dir):
+    # Resolve every address to a canonical country and aggregate the counts.
     country_coords = get_country_coordinates()
     all_known_locations = list(country_coords.keys())
+    country_counts, unmatched, total_addresses = aggregate_country_counts(
+        bibtex_records, all_known_locations
+    )
+
+    if unmatched:
+        top_unmatched = ', '.join(f"{value} ({count})" for value, count in unmatched.most_common(5))
+        print(f"Unresolved address suffixes ({len(unmatched)} unique): {top_unmatched}")
+    resolved = sum(country_counts.values())
+    print(f"Resolved {resolved}/{total_addresses} address records to {len(country_counts)} countries.")
+    if not country_counts:
+        print("No address records could be resolved; creating an empty heatmap.")
 
     # Create world map
     plt.figure(figsize=(30, 15), dpi=300)
@@ -325,32 +344,30 @@ def create_world_map_heatmap(bibtex_records, output_dir):
 
     # Create a custom colormap
     colors = ['#FFA07A', '#FF7F50', '#FF6347', '#FF4500', '#FF0000']
-    n_bins = len(colors)
-    cmap = LinearSegmentedColormap.from_list('custom', colors, N=n_bins)
+    cmap = LinearSegmentedColormap.from_list('custom', colors, N=len(colors))
 
-    # Plot locations
-    max_count = max(location_counts.values())
-    plotted_locations = set()
-    for location, count in location_counts.items():
-        best_match = find_best_match(location, all_known_locations)
-        if best_match and best_match in country_coords:
-            lat, lon = country_coords[best_match]
-            if (lat, lon) not in plotted_locations:
-                size = (count / max_count) * 1000  # Increased size for better visibility
-                plt.scatter(lon, lat, s=size, c=[count], cmap=cmap, alpha=0.7, edgecolors='black', linewidth=0.5)
-                
-                # Label all locations
-                plt.annotate(f"{best_match} ({count})", (lon, lat), 
-                             xytext=(5, 5), textcoords="offset points", 
-                             fontsize=10, fontweight='bold',
-                             bbox=dict(facecolor='white', edgecolor='none', alpha=0.7, pad=0.5))
-                
-                plotted_locations.add((lat, lon))
+    # Plot one bubble per country; all bubbles share one normalization so the
+    # colors match the colorbar.
+    max_count = max(country_counts.values(), default=0)
+    norm = plt.Normalize(vmin=0, vmax=max_count if max_count > 0 else 1)
+    for country, count in country_counts.most_common():
+        if country not in country_coords:
+            continue
+        lat, lon = country_coords[country]
+        size = (count / max_count) * 1000 if max_count else 0  # Increased size for better visibility
+        plt.scatter(lon, lat, s=size, c=[count], cmap=cmap, norm=norm,
+                    alpha=0.7, edgecolors='black', linewidth=0.5)
+
+        # Label all locations
+        plt.annotate(f"{country} ({count})", (lon, lat),
+                     xytext=(5, 5), textcoords="offset points",
+                     fontsize=10, fontweight='bold',
+                     bbox=dict(facecolor='white', edgecolor='none', alpha=0.7, pad=0.5))
 
     # Add colorbar
-    sm = plt.cm.ScalarMappable(cmap=cmap, norm=plt.Normalize(vmin=0, vmax=max_count))
+    sm = plt.cm.ScalarMappable(cmap=cmap, norm=norm)
     sm.set_array([])
-    cbar = plt.colorbar(sm, label='Number of Publications', orientation='vertical', shrink=0.7)
+    cbar = plt.colorbar(sm, ax=ax, label='Number of Publications', orientation='vertical', shrink=0.7)
     cbar.ax.tick_params(labelsize=14)
     cbar.set_label('Number of Publications', fontsize=18, labelpad=15)
 
@@ -379,19 +396,9 @@ def create_world_map_publications(bibtex_records, output_dir, prefix=''):
     known_countries = world['name'].tolist()
 
     # Count publications by resolved country, keeping unmatched values visible.
-    country_counts = Counter()
-    unmatched = Counter()
-    total_addresses = 0
-    for record in bibtex_records:
-        address = record.get('address', '').strip()
-        if not address:
-            continue
-        total_addresses += 1
-        country = resolve_address_country(address, known_countries)
-        if country:
-            country_counts[country] += 1
-        else:
-            unmatched[address.split(',')[-1].strip()] += 1
+    country_counts, unmatched, total_addresses = aggregate_country_counts(
+        bibtex_records, known_countries
+    )
 
     # Merge publication counts with world map data
     world['publications'] = world['name'].map(country_counts)
