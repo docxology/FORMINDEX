@@ -1,40 +1,6 @@
-import sys
-import subprocess
-import venv
-import os
-from openai import OpenAI
-
-def create_venv_if_needed():
-    venv_path = os.path.join(os.path.dirname(__file__), 'venv')
-    if not os.path.exists(venv_path):
-        print("Creating virtual environment...")
-        venv.create(venv_path, with_pip=True)
-    
-    # Activate the virtual environment
-    venv_python = os.path.join(venv_path, 'bin', 'python')
-    
-    # Update sys.path to include the virtual environment's site-packages
-    site_packages = subprocess.check_output([venv_python, '-c', 
-        'import site; print(site.getsitepackages()[0])']).decode().strip()
-    sys.path.insert(0, site_packages)
-    
-    # Update sys.prefix to point to the virtual environment
-    sys.prefix = venv_path
-    
-    # Install required packages
-    subprocess.check_call([venv_python, "-m", "pip", "install", "openai"])
-
-    # Set the VIRTUAL_ENV environment variable
-    os.environ['VIRTUAL_ENV'] = venv_path
-
-    # Modify PATH to prioritize the virtual environment's bin directory
-    os.environ['PATH'] = os.path.join(venv_path, 'bin') + os.pathsep + os.environ['PATH']
-
-# Call this function at the beginning of your script
-create_venv_if_needed()
-
 import logging
 import os
+from openai import OpenAI
 from utils import load_file, save_file, get_api_key
 from config import USER_CONFIG
 

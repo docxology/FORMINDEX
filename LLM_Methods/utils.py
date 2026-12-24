@@ -109,7 +109,7 @@ def generate_llm_response(prompt: str, llm_params: dict) -> tuple:
         tuple: A tuple containing the generated text and the number of tokens used.
     """
     try:
-        client = openai.OpenAI(api_key=llm_params['api_key'])
+        client = OpenAI(api_key=llm_params['api_key'])
         response = client.chat.completions.create(
             model=llm_params.get('model', 'gpt-4o-mini'),
             messages=[

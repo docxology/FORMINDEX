@@ -42,6 +42,18 @@ def extract_year(year_string):
     match = re.search(r'\d{4}', year_string)
     return int(match.group()) if match else None
 
+def select_top_documents(doc_topic_dist, topic_index, abstract_records, top_n=5):
+    """Return the top documents for a topic from the records used in LDA."""
+    top_doc_indices = doc_topic_dist[:, topic_index].argsort()[-top_n:][::-1]
+    return [
+        (
+            abstract_records[idx].get('title', 'No title'),
+            float(doc_topic_dist[idx, topic_index]),
+        )
+        for idx in top_doc_indices
+    ]
+
+
 def load_json_data(file_path):
     with open(file_path, 'r', encoding='utf-8') as f:
         return json.load(f)
@@ -222,7 +234,8 @@ def generate_visualizations(bibtex_records, output_dir, prefix=''):
     create_word_cloud(abstracts, f'{prefix}Abstract Word Cloud', 
                       os.path.join(output_dir, f'{prefix}abstract_word_cloud.png'))
 
-    abstract_texts = [record.get('abstract', '') for record in bibtex_records if record.get('abstract')]
+    abstract_records = [record for record in bibtex_records if record.get('abstract')]
+    abstract_texts = [record.get('abstract', '') for record in abstract_records]
     topics, doc_topic_dist = perform_topic_modeling(abstract_texts)
     
     with open(os.path.join(output_dir, f'{prefix}topics.txt'), 'w') as f:
@@ -236,10 +249,9 @@ def generate_visualizations(bibtex_records, output_dir, prefix=''):
         f.write("=============================\n\n")
         for i, topic in enumerate(topics):
             f.write(f"Topic {topic['id']}:\n")
-            top_doc_indices = doc_topic_dist[:, i].argsort()[-5:][::-1]
-            for idx in top_doc_indices:
-                doc_strength = doc_topic_dist[idx, i]
-                doc_title = bibtex_records[idx].get('title', 'No title')
+            for doc_title, doc_strength in select_top_documents(
+                doc_topic_dist, i, abstract_records
+            ):
                 f.write(f"  - {doc_title} (Strength: {doc_strength:.2f})\n")
             f.write("\n")
 

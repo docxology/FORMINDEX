@@ -5,12 +5,14 @@ It should be run from the Scripts/ folder.
 """
 import os
 import json
+import re
+import unicodedata
+import difflib
 from collections import Counter
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.colors import LinearSegmentedColormap
 from matplotlib.patches import Polygon
-from fuzzywuzzy import process
 import geopandas as gpd
 
 def load_json_data(file_path):
@@ -104,26 +106,170 @@ def get_country_coordinates():
         "Zimbabwe": (-19.015438, 29.154857)
     }
 
+COUNTRY_ALIASES = {
+    'usa': 'united states', 'u s a': 'united states', 'us': 'united states',
+    'united states of america': 'united states', 'united states': 'united states',
+    'uk': 'united kingdom', 'u k': 'united kingdom', 'england': 'united kingdom',
+    'scotland': 'united kingdom', 'wales': 'united kingdom',
+    'northern ireland': 'united kingdom', 'great britain': 'united kingdom',
+    'britain': 'united kingdom',
+    'brasil': 'brazil',
+    'deutschland': 'germany',
+    'espana': 'spain',
+    'italia': 'italy',
+    'mexico': 'mexico', 'méxico': 'mexico',
+    'russian federation': 'russia',
+    'czech republic': 'czechia',
+    'turkey': 'turkiye',
+    'republic of korea': 'south korea', 'korea': 'south korea',
+    'dem rep congo': 'dem rep congo',
+    'democratic republic of the congo': 'dem rep congo',
+    'ivory coast': 'cote d ivoire',
+    'holland': 'netherlands',
+    'uae': 'united arab emirates',
+    'vatican': 'vatican city',
+}
+
+CITY_TO_COUNTRY = {
+    'paris': 'france', 'new york': 'united states', 'london': 'united kingdom',
+    'oxford': 'united kingdom', 'cambridge': 'united kingdom',
+    'moscow': 'russia', 'st petersburg': 'russia', 'munich': 'germany',
+    'munchen': 'germany', 'mnchen': 'germany', 'm nchen': 'germany', 'berlin': 'germany',
+    'leipzig': 'germany', 'stuttgart': 'germany', 'heidelberg': 'germany',
+    'sao paulo': 'brazil', 's o paulo': 'brazil', 'piracicaba': 'brazil',
+    'ilheus': 'brazil', 'new delhi': 'india', 'boulder': 'united states',
+    'boston': 'united states', 'tokyo': 'japan', 'leiden': 'netherlands',
+    'wageningen': 'netherlands', 'dordrecht': 'netherlands',
+    'amsterdam': 'netherlands', 'basel': 'switzerland', 'cham': 'switzerland',
+    'bogota': 'colombia', 'bogot': 'colombia', 'chicago': 'united states',
+    'leuven': 'belgium', 'adelaide': 'australia', 'sydney': 'australia',
+    'melbourne': 'australia', 'vienna': 'austria', 'madrid': 'spain',
+    'barcelona': 'spain', 'rome': 'italy', 'zurich': 'switzerland',
+    'geneva': 'switzerland', 'beijing': 'china', 'shanghai': 'china',
+    'seoul': 'south korea', 'bangkok': 'thailand', 'nairobi': 'kenya',
+    'pretoria': 'south africa', 'cape town': 'south africa',
+    'toronto': 'canada', 'vancouver': 'canada', 'montreal': 'canada',
+    'mexico city': 'mexico', 'buenos aires': 'argentina',
+    'santiago': 'chile', 'lima': 'peru', 'madison': 'united states',
+    'austin': 'united states', 'gainesville': 'united states',
+    'davis': 'united states', 'ithaca': 'united states',
+    'berkeley': 'united states', 'los angeles': 'united states',
+    'san francisco': 'united states', 'seattle': 'united states',
+    'atlanta': 'united states', 'urbana': 'united states',
+    'champaign': 'united states', 'college station': 'united states',
+    'state college': 'united states', 'lawrence': 'united states',
+    'philadelphia': 'united states', 'recife': 'brazil',
+    'rio de janeiro': 'brazil', 'belo horizonte': 'brazil',
+    'campinas': 'brazil', 'curitiba': 'brazil', 'porto alegre': 'brazil',
+    'manaus': 'brazil', 'brasilia': 'brazil', 'vicosa': 'brazil',
+    'jena': 'germany', 'graz': 'austria', 'sofia': 'bulgaria',
+    'frankfurt': 'germany', 'hamburg': 'germany', 'cologne': 'germany',
+    'bonn': 'germany', 'freiburg': 'germany', 'wurzburg': 'germany',
+    'regensburg': 'germany', 'mainz': 'germany', 'dresden': 'germany',
+    'kiel': 'germany', 'konstanz': 'germany', 'erlangen': 'germany',
+    'tubingen': 'germany', 'berlin heidelberg': 'germany',
+    'lausanne': 'switzerland', 'bern': 'switzerland', 'fribourg': 'switzerland',
+    'milan': 'italy', 'florence': 'italy', 'naples': 'italy', 'turin': 'italy',
+    'padova': 'italy', 'pisa': 'italy', 'bologna': 'italy',
+    'valencia': 'spain', 'seville': 'spain', 'granada': 'spain',
+    'porto': 'portugal', 'coimbra': 'portugal', 'lisbon': 'portugal',
+    'utrecht': 'netherlands', 'groningen': 'netherlands', 'rotterdam': 'netherlands',
+    'nijmegen': 'netherlands', 'ghent': 'belgium', 'antwerp': 'belgium',
+    'louvain': 'belgium', 'brussels': 'belgium',
+    'lyon': 'france', 'marseille': 'france', 'toulouse': 'france',
+    'montpellier': 'france', 'bordeaux': 'france', 'strasbourg': 'france',
+    'rennes': 'france', 'orsay': 'france',
+    'edinburgh': 'united kingdom', 'glasgow': 'united kingdom',
+    'cardiff': 'united kingdom', 'dublin': 'ireland',
+    'warsaw': 'poland', 'krakow': 'poland', 'prague': 'czechia',
+    'budapest': 'hungary', 'athens': 'greece', 'helsinki': 'finland',
+    'oslo': 'norway', 'stockholm': 'sweden', 'uppsala': 'sweden',
+    'copenhagen': 'denmark', 'aarhus': 'denmark',
+    'kyiv': 'ukraine', 'kiev': 'ukraine', 'minsk': 'belarus',
+    'vilnius': 'lithuania', 'riga': 'latvia', 'tallinn': 'estonia',
+    'istanbul': 'turkiye', 'ankara': 'turkiye',
+    'jerusalem': 'israel', 'tel aviv': 'israel', 'cairo': 'egypt',
+    'tehran': 'iran', 'karachi': 'pakistan', 'lahore': 'pakistan',
+    'dhaka': 'bangladesh', 'colombo': 'sri lanka', 'kathmandu': 'nepal',
+    'hanoi': 'vietnam', 'manila': 'philippines', 'jakarta': 'indonesia',
+    'kuala lumpur': 'malaysia', 'taipei': 'taiwan',
+    'osaka': 'japan', 'kyoto': 'japan', 'nagoya': 'japan',
+    'sapporo': 'japan', 'tsukuba': 'japan',
+    'auckland': 'new zealand', 'wellington': 'new zealand',
+    'canberra': 'australia', 'brisbane': 'australia', 'perth': 'australia',
+    'hobart': 'australia', 'townsville': 'australia',
+    'johannesburg': 'south africa', 'durban': 'south africa',
+    'stellenbosch': 'south africa', 'accra': 'ghana', 'lagos': 'nigeria',
+    'kampala': 'uganda', 'addis ababa': 'ethiopia', 'harare': 'zimbabwe',
+    'lusaka': 'zambia', 'maputo': 'mozambique', 'antananarivo': 'madagascar',
+    'saskatoon': 'canada', 'edmonton': 'canada', 'ottawa': 'canada',
+    'guelph': 'canada', 'halifax': 'canada', 'winnipeg': 'canada',
+    'calgary': 'canada', 'puebla': 'mexico', 'monterrey': 'mexico',
+    'guadalajara': 'mexico',
+    'so paulo': 'brazil', 'viosa': 'brazil', 'bogot d c': 'colombia',
+    'genve': 'switzerland', 'nyon': 'switzerland',
+    'the hague': 'netherlands', 'novosibirsk': 'russia',
+    'warszawa': 'poland', 'wien': 'austria',
+}
+
+US_STATE_ABBREVIATIONS = {
+    'al', 'ak', 'az', 'ar', 'ca', 'co', 'ct', 'de', 'fl', 'ga', 'hi', 'id',
+    'il', 'in', 'ia', 'ks', 'ky', 'la', 'me', 'md', 'ma', 'mi', 'mn', 'ms',
+    'mo', 'mt', 'ne', 'nv', 'nh', 'nj', 'nm', 'ny', 'nc', 'nd', 'oh', 'ok',
+    'or', 'pa', 'ri', 'sc', 'sd', 'tn', 'tx', 'ut', 'vt', 'va', 'wa', 'wv',
+    'wi', 'wy', 'dc', 'd c', 'district of columbia',
+}
+
+
+def _normalize_key(value):
+    """Lowercase, strip accents and punctuation for country comparison."""
+    value = unicodedata.normalize('NFKD', value).encode('ascii', 'ignore').decode()
+    value = re.sub(r'[^a-z0-9 ]+', ' ', value.lower())
+    return re.sub(r'\s+', ' ', value).strip()
+
+
+def _strip_address_noise(part):
+    """Remove trailing page counts and bibliographic punctuation from a part."""
+    part = part.strip().rstrip('.,;')
+    part = re.sub(
+        r'\.?\s+(?:[ivxlcdm]+|\d+)(?:\s*\+\s*(?:[ivxlcdm]+|\d+))?\s*p\.?$',
+        '', part, flags=re.IGNORECASE,
+    )
+    part = re.sub(r'^\d+\s*p\.?$', '', part)
+    return part.strip().rstrip('.,;')
+
+
 def normalize_location(location):
-    location = location.strip().lower()
-    # Add more normalizations as needed
-    normalizations = {
-        'usa': 'United States',
-        'uk': 'United Kingdom',
-        'uae': 'United Arab Emirates',
-        # Add more as needed
-    }
-    return normalizations.get(location, location.title())
+    key = _normalize_key(_strip_address_noise(location))
+    if key in US_STATE_ABBREVIATIONS:
+        return 'united states'
+    key = COUNTRY_ALIASES.get(key, key)
+    return CITY_TO_COUNTRY.get(key, key)
+
+
+def _canonical_key(value):
+    key = _normalize_key(value)
+    return COUNTRY_ALIASES.get(key, key)
+
 
 def find_best_match(location, known_locations):
-    normalized_location = normalize_location(location)
-    if normalized_location in known_locations:
-        return normalized_location
-    
-    # Use fuzzy matching to find the best match
-    best_match, score = process.extractOne(normalized_location, known_locations)
-    if score > 80:  # Adjust this threshold as needed
-        return best_match
+    key = normalize_location(location)
+    if not key:
+        return None
+    known = {_canonical_key(name): name for name in known_locations}
+    if key in known:
+        return known[key]
+    matches = difflib.get_close_matches(key, list(known), n=1, cutoff=0.85)
+    return known[matches[0]] if matches else None
+
+
+def resolve_address_country(address, known_locations):
+    """Resolve a full ``address`` field to a known country name, if possible."""
+    parts = [part.strip() for part in address.split(',') if part.strip()]
+    for part in reversed(parts):
+        match = find_best_match(part, known_locations)
+        if match:
+            return match
     return None
 
 def create_abstract_continents():
@@ -230,23 +376,38 @@ def create_world_map_publications(bibtex_records, output_dir, prefix=''):
     # equivalent Natural Earth 1:110m country polygons are fetched directly.
     world_url = "https://naciscdn.org/naturalearth/110m/cultural/ne_110m_admin_0_countries.zip"
     world = gpd.read_file(world_url).rename(columns={'NAME': 'name'})
-    
-    # Count publications by country
-    country_counts = {}
+    known_countries = world['name'].tolist()
+
+    # Count publications by resolved country, keeping unmatched values visible.
+    country_counts = Counter()
+    unmatched = Counter()
+    total_addresses = 0
     for record in bibtex_records:
-        country = record.get('address', '').split(',')[-1].strip()
+        address = record.get('address', '').strip()
+        if not address:
+            continue
+        total_addresses += 1
+        country = resolve_address_country(address, known_countries)
         if country:
-            country_counts[country] = country_counts.get(country, 0) + 1
-    
+            country_counts[country] += 1
+        else:
+            unmatched[address.split(',')[-1].strip()] += 1
+
     # Merge publication counts with world map data
     world['publications'] = world['name'].map(country_counts)
-    
+
+    resolved = sum(country_counts.values())
+    if unmatched:
+        top_unmatched = ', '.join(f"{value} ({count})" for value, count in unmatched.most_common(5))
+        print(f"Unresolved address suffixes ({len(unmatched)} unique): {top_unmatched}")
+    print(f"Resolved {resolved}/{total_addresses} address records to {len(country_counts)} countries.")
+
     # Create the map
     fig, ax = plt.subplots(figsize=(20, 10))
     world.plot(column='publications', ax=ax, legend=True,
                legend_kwds={'label': 'Number of Publications', 'orientation': 'horizontal'},
                missing_kwds={'color': 'lightgrey'})
-    
+
     plt.title(f'{prefix}World Map of Publications', fontsize=20)
     plt.axis('off')
     plt.tight_layout()
