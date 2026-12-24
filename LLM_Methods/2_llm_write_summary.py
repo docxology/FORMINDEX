@@ -1,42 +1,8 @@
-import sys
-import subprocess
-import venv
-import os
-from openai import OpenAI
-
-def create_venv_if_needed():
-    venv_path = os.path.join(os.path.dirname(__file__), 'venv')
-    if not os.path.exists(venv_path):
-        print("Creating virtual environment...")
-        venv.create(venv_path, with_pip=True)
-    
-    # Activate the virtual environment
-    venv_python = os.path.join(venv_path, 'bin', 'python')
-    
-    # Update sys.path to include the virtual environment's site-packages
-    site_packages = subprocess.check_output([venv_python, '-c', 
-        'import site; print(site.getsitepackages()[0])']).decode().strip()
-    sys.path.insert(0, site_packages)
-    
-    # Update sys.prefix to point to the virtual environment
-    sys.prefix = venv_path
-    
-    # Install required packages
-    subprocess.check_call([venv_python, "-m", "pip", "install", "tiktoken"])
-
-    # Set the VIRTUAL_ENV environment variable
-    os.environ['VIRTUAL_ENV'] = venv_path
-
-    # Modify PATH to prioritize the virtual environment's bin directory
-    os.environ['PATH'] = os.path.join(venv_path, 'bin') + os.pathsep + os.environ['PATH']
-
-# Call this function at the beginning of your script
-create_venv_if_needed()
-
 import logging
 import os
 import time
-from utils import load_file, save_file, generate_llm_response, get_api_key
+from openai import OpenAI
+from utils import get_api_key
 from config import USER_CONFIG, chunk_text
 import tiktoken
 
@@ -51,34 +17,33 @@ OUTPUT_DIR = os.path.join(base_dir, "Inputs_and_Outputs", "LLM_Written_Summary")
 
 print("Current working directory:", os.getcwd())
 
-def process_summary(input_file: str, output_dir: str, llm_params: dict) -> None:
-    """
-    Process a summary file, send it to LLM, and save the response as markdown.
+SUMMARY_PROMPT_TEMPLATE = (
+    "Summarize the following text, focusing on the key points and main ideas:\n\n{chunk}"
+)
+MAX_INPUT_TOKENS = 7000
+ENCODING_NAME = "cl100k_base"
 
-    Args:
-        input_file (str): Path to the input summary file.
-        output_dir (str): Directory to save the processed summary.
-        llm_params (dict): Parameters for the language model.
-    """
-    try:
-        logger.info(f"Processing file: {input_file}")
 
-        # Load summary content
-        summary_content = load_file(input_file)
+def num_tokens_from_string(string: str, encoding_name: str = ENCODING_NAME) -> int:
+    """Returns the number of tokens in a text string."""
+    encoding = tiktoken.get_encoding(encoding_name)
+    num_tokens = len(encoding.encode(string))
+    return num_tokens
 
-        # Generate the processed summary using LLM
-        processed_summary, _ = generate_llm_response(summary_content, llm_params)
 
-        # Prepare the output file path
-        output_file_name = 'written_' + os.path.splitext(os.path.basename(input_file))[0] + '.md'
-        output_file_path = os.path.join(output_dir, output_file_name)
+def summary_output_path(output_dir: str, input_file: str) -> str:
+    """Canonical output path for a summary file (matches committed outputs)."""
+    return os.path.join(output_dir, os.path.basename(input_file))
 
-        # Save the processed summary as markdown
-        save_file(processed_summary, output_file_path)
 
-        logger.info(f"Processed summary saved as markdown: {output_file_name}")
-    except Exception as e:
-        logger.error(f"Error processing file {input_file}: {str(e)}")
+def build_summary_chunks(content: str, max_input_tokens: int = MAX_INPUT_TOKENS,
+                         encoding_name: str = ENCODING_NAME) -> list:
+    """Split content so every prompt fits the model's input token budget."""
+    overhead = num_tokens_from_string(SUMMARY_PROMPT_TEMPLATE.format(chunk=""), encoding_name)
+    chunk_token_limit = max_input_tokens - overhead
+    if chunk_token_limit <= 0:
+        raise ValueError("max_input_tokens is too small for the summary prompt template")
+    return chunk_text(content, chunk_token_limit, USER_CONFIG['overlap'])
 
 def process_summaries(input_dir: str, output_dir: str, config: dict) -> None:
     """
@@ -106,9 +71,6 @@ def process_summaries(input_dir: str, output_dir: str, config: dict) -> None:
         # Create OpenAI client
         client = OpenAI(api_key=api_key)
 
-        # Prepare LLM parameters
-        llm_params = {**USER_CONFIG['llm_params'], 'api_key': api_key}
-
         # Ensure the input directory exists
         if not os.path.exists(input_dir):
             logger.error(f"Input directory not found: {input_dir}")
@@ -128,7 +90,7 @@ def process_summaries(input_dir: str, output_dir: str, config: dict) -> None:
 
         for filename in summary_files:
             input_file = os.path.join(input_dir, filename)
-            output_file = os.path.join(output_dir, 'written_' + filename)
+            output_file = summary_output_path(output_dir, filename)
 
             # Check if the output file already exists
             if os.path.exists(output_file):
@@ -137,7 +99,7 @@ def process_summaries(input_dir: str, output_dir: str, config: dict) -> None:
             else:
                 # Process the summary
                 start_time = time.time()
-                process_file(input_file, client)  # Changed this line
+                process_file(input_file, client, output_dir)
                 elapsed_time = time.time() - start_time
                 logger.info(f"Elapsed time for processing {filename}: {elapsed_time:.2f} seconds")
 
@@ -145,37 +107,23 @@ def process_summaries(input_dir: str, output_dir: str, config: dict) -> None:
     except Exception as e:
         logger.error(f"Error in process_summaries: {str(e)}")
 
-def num_tokens_from_string(string: str, encoding_name: str) -> int:
-    """Returns the number of tokens in a text string."""
-    encoding = tiktoken.get_encoding(encoding_name)
-    num_tokens = len(encoding.encode(string))
-    return num_tokens
-
-def process_file(file_path: str, client: OpenAI) -> None:
+def process_file(file_path: str, client: OpenAI, output_dir: str = None) -> None:
     logger.info(f"Processing file: {file_path}")
     try:
         with open(file_path, 'r', encoding='utf-8') as file:
             content = file.read()
         
-        # Use cl100k_base encoding for GPT-4 models
-        encoding_name = "cl100k_base"
-        
-        # Adjust max tokens for input, leaving room for the response
-        max_input_tokens = 7000
-        
-        # Chunk the content
-        chunks = chunk_text(content, USER_CONFIG['chunk_size'], USER_CONFIG['overlap'])
+        # Chunk the content so each prompt fits the input budget; the remainder
+        # is preserved as additional chunks instead of being truncated.
+        chunks = build_summary_chunks(content, MAX_INPUT_TOKENS, ENCODING_NAME)
         
         summarized_chunks = []
         for i, chunk in enumerate(chunks):
             logger.info(f"Processing chunk {i+1} of {len(chunks)}")
             
-            prompt = f"Summarize the following text, focusing on the key points and main ideas:\n\n{chunk}"
-            
-            # Check token count and reduce if necessary
-            while num_tokens_from_string(prompt, encoding_name) > max_input_tokens:
-                chunk = chunk[:int(len(chunk)*0.9)]  # Reduce chunk size by 10%
-                prompt = f"Summarize the following text, focusing on the key points and main ideas:\n\n{chunk}"
+            prompt = SUMMARY_PROMPT_TEMPLATE.format(chunk=chunk)
+            if num_tokens_from_string(prompt, ENCODING_NAME) > MAX_INPUT_TOKENS:
+                raise ValueError(f"Chunk {i+1} exceeds the input token limit")
             
             try:
                 response = client.chat.completions.create(
@@ -192,7 +140,9 @@ def process_file(file_path: str, client: OpenAI) -> None:
         combined_summary = "\n\n".join(summarized_chunks)
         
         # Write the combined summary to a file
-        output_file_path = os.path.join(USER_CONFIG['output_dirs']['LLM_Written_Summary'], os.path.basename(file_path))
+        output_file_path = summary_output_path(
+            output_dir or USER_CONFIG['output_dirs']['LLM_Written_Summary'], file_path
+        )
         with open(output_file_path, 'w', encoding='utf-8') as output_file:
             output_file.write(combined_summary)
         

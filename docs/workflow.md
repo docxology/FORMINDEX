@@ -37,7 +37,7 @@ run `python Scripts/Read_in_FORMIS.py` and then
 | [Generate_Target_Bibliographies.py](../Scripts/Generate_Target_Bibliographies.py) | Reads the converted JSON and writes `Targeted_Bibliographies/<term>/<term>_bibliography.json` for each matched term. Edit `TARGET_BIBLIOGRAPHIES` to change the list. Multiple membership and substring collisions are possible. |
 | [Visualize_FORMIS.py](../Scripts/Visualize_FORMIS.py) | Reads the full and targeted JSONs and writes per-topic outputs under `Visualizations/`. Set `MPLBACKEND=Agg` in a headless session. If the optional location import succeeds, the map step fetches country polygons. |
 | [Keyword_Analysis.py](../Scripts/Keyword_Analysis.py) | Reads the same full and targeted JSONs and writes location charts and a keyword-and-location text summary under `Visualizations/`. |
-| [Location_Analysis.py](../Scripts/Location_Analysis.py) | Run from `Scripts/` so its relative paths resolve. Imports additional `geopandas` and `fuzzywuzzy` dependencies. Its publication map downloads Natural Earth country polygons. Keep this step separate from offline verification. |
+| [Location_Analysis.py](../Scripts/Location_Analysis.py) | Run from `Scripts/` so its relative paths resolve. Imports additional `geopandas`. Its publication map downloads Natural Earth country polygons. Keep this step separate from offline verification. |
 
 Historical model scripts and their committed outputs remain under
 `LLM_Methods/` and `Perplexity_Methods/`. The filename
@@ -45,6 +45,23 @@ Historical model scripts and their committed outputs remain under
 request. The local sample check requires neither provider dependencies nor a
 credential. The 2024 report also documents the use of NotebookLM to create
 audio from selected bibliographies.
+
+## Run the LLM pipeline
+
+The LLM scripts do not create a virtual environment or install packages.
+Provision a single environment before running them:
+
+```bash
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements.txt -r LLM_Methods/requirements.txt
+export OPENAI_API_KEY=...
+python LLM_Methods/2_llm_write_summary.py
+python LLM_Methods/3_translate_summary.py
+```
+
+Existing outputs in `LLM_Methods/Inputs_and_Outputs/LLM_Written_Summary/` are
+skipped, so re-running the summary step only processes new inputs.
 
 ## Attribution and reuse
 

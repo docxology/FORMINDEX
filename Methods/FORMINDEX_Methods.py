@@ -95,24 +95,78 @@ def _field_value(value):
                     if value[token.end():].strip() in ('', '}'):
                         return value[1:token.start()]
                     break
+        else:
+            # Unterminated braced value: keep the text without the opening brace.
+            if depth > 0:
+                return value[1:]
     return value
+
+
+_FORMIS_FIELD_NAMES = {
+    'author', 'title', 'journal', 'volume', 'number', 'pages', 'note',
+    'abstract', 'keywords', 'year', 'booktitle', 'editor', 'publisher',
+    'address', 'institution', 'school', 'type', 'month', 'chapter',
+    'series', 'edition', 'doi', 'url',
+}
+
+
+def _brace_depth(value):
+    """Return the net unreachable depth of a braced BibTeX value."""
+    depth = 0
+    for token in re.finditer(r'\\.|[{}]', value):
+        if token[0] == '{':
+            depth += 1
+        elif token[0] == '}':
+            depth -= 1
+    return depth
+
+
+def _starts_new_field(line):
+    """Detect the start of a new field inside an unterminated value."""
+    match = re.match(r'^([A-Za-z][A-Za-z0-9_ -]*)\s*=', line)
+    return bool(match) and match.group(1).strip().lower() in _FORMIS_FIELD_NAMES
 
 
 def _read_bibtex_records(lines):
     records = []
     entry = {}
-    for line in lines:
-        line = line.strip()
+    pending_key = None
+    pending_value = None
+
+    def flush_pending():
+        nonlocal pending_key, pending_value
+        if pending_key is not None:
+            entry[pending_key] = _field_value(pending_value)
+            pending_key = None
+            pending_value = None
+
+    for raw_line in lines:
+        line = raw_line.strip()
+        if pending_key is not None:
+            if line.startswith('@') or line == '}' or _starts_new_field(line):
+                # The value never closed (FORMIS data has a few unbalanced
+                # braces); keep what was collected and process this line normally.
+                flush_pending()
+            else:
+                pending_value += '\n' + raw_line.rstrip('\n')
+                if _brace_depth(pending_value) <= 0:
+                    flush_pending()
+                continue
         if line.startswith('@'):
             if entry:
                 records.append(entry)
             entry = {'ref_type': line[1:].split('{')[0].lower()}
         elif entry and '=' in line:
             key, value = line.split('=', 1)
-            entry[key.strip().lower()] = _field_value(value)
+            if value.strip().startswith('{') and _brace_depth(value) > 0:
+                pending_key = key.strip().lower()
+                pending_value = value
+            else:
+                entry[key.strip().lower()] = _field_value(value)
         elif entry and line == '}':
             records.append(entry)
             entry = {}
+    flush_pending()
     if entry:
         records.append(entry)
     return records
@@ -254,16 +308,19 @@ def perform_topic_modeling(texts, n_topics=10, n_top_words=20):
         topic_strength = np.sum(topic)
         topics.append({
             'id': topic_idx + 1,
+            'column': topic_idx,
             'strength': topic_strength,
             'words': top_words
         })
     
-    # Sort topics by strength
-    topics.sort(key=lambda x: x['strength'], reverse=True)
-    
     # Calculate document-topic distribution
     doc_topic_dist = lda.transform(doc_term_matrix)
     
+    # Sort topics by strength and reorder the document-topic columns to match
+    order = sorted(range(len(topics)), key=lambda i: topics[i]['strength'], reverse=True)
+    topics = [topics[i] for i in order]
+    doc_topic_dist = doc_topic_dist[:, order]
+
     return topics, doc_topic_dist
 
 def plot_top_entities(entities, title, filename, top_n=20):

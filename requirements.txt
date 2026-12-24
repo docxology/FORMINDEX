@@ -1,0 +1,7 @@
+chardet==5.2.0
+matplotlib
+seaborn
+wordcloud
+scikit-learn
+numpy
+scipy
