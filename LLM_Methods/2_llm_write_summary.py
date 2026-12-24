@@ -1,9 +1,10 @@
 import logging
 import os
+import sys
 import time
 from openai import OpenAI
 from utils import get_api_key
-from config import USER_CONFIG, chunk_text
+from config import USER_CONFIG, chunk_text, ensure_directories
 import tiktoken
 
 # Configure logging
@@ -43,7 +44,9 @@ def build_summary_chunks(content: str, max_input_tokens: int = MAX_INPUT_TOKENS,
     chunk_token_limit = max_input_tokens - overhead
     if chunk_token_limit <= 0:
         raise ValueError("max_input_tokens is too small for the summary prompt template")
-    return chunk_text(content, chunk_token_limit, USER_CONFIG['overlap'])
+    return chunk_text(
+        content, chunk_token_limit, USER_CONFIG['overlap'], encoding_name=encoding_name
+    )
 
 def process_summaries(input_dir: str, output_dir: str, config: dict) -> None:
     """
@@ -107,7 +110,7 @@ def process_summaries(input_dir: str, output_dir: str, config: dict) -> None:
     except Exception as e:
         logger.error(f"Error in process_summaries: {str(e)}")
 
-def process_file(file_path: str, client: OpenAI, output_dir: str = None) -> None:
+def process_file(file_path: str, client: OpenAI, output_dir: str = None) -> bool:
     logger.info(f"Processing file: {file_path}")
     try:
         with open(file_path, 'r', encoding='utf-8') as file:
@@ -118,6 +121,7 @@ def process_file(file_path: str, client: OpenAI, output_dir: str = None) -> None
         chunks = build_summary_chunks(content, MAX_INPUT_TOKENS, ENCODING_NAME)
         
         summarized_chunks = []
+        failed_chunks = []
         for i, chunk in enumerate(chunks):
             logger.info(f"Processing chunk {i+1} of {len(chunks)}")
             
@@ -135,23 +139,51 @@ def process_file(file_path: str, client: OpenAI, output_dir: str = None) -> None
                 summarized_chunks.append(response.choices[0].message.content)
             except Exception as e:
                 logger.error(f"Error processing chunk {i+1}: {str(e)}")
-        
+                failed_chunks.append(i + 1)
+
+        if failed_chunks:
+            logger.error(
+                f"Skipping {file_path}: chunk(s) {failed_chunks} failed. "
+                "No summary was written so a later run can retry."
+            )
+            return False
+
         # Combine summarized chunks
         combined_summary = "\n\n".join(summarized_chunks)
         
-        # Write the combined summary to a file
+        # Write the combined summary to a temporary file, then move it into place.
         output_file_path = summary_output_path(
             output_dir or USER_CONFIG['output_dirs']['LLM_Written_Summary'], file_path
         )
-        with open(output_file_path, 'w', encoding='utf-8') as output_file:
-            output_file.write(combined_summary)
+        os.makedirs(os.path.dirname(output_file_path), exist_ok=True)
+        temp_file_path = output_file_path + '.tmp'
+        try:
+            with open(temp_file_path, 'w', encoding='utf-8') as output_file:
+                output_file.write(combined_summary)
+            os.replace(temp_file_path, output_file_path)
+        except Exception:
+            if os.path.exists(temp_file_path):
+                os.remove(temp_file_path)
+            raise
         
         logger.info(f"Summary written to {output_file_path}")
+        return True
     except Exception as e:
         logger.error(f"Error processing file {file_path}: {str(e)}")
+        return False
 
 if __name__ == "__main__":
     logger.info("Starting script execution")
+
+    # Create the configured output directories at run time, not on import.
+    ensure_directories(USER_CONFIG['output_dirs'])
+
+    # Report a friendly error and exit non-zero when no credential is available.
+    try:
+        get_api_key()
+    except ValueError as exc:
+        logger.error(f"Error getting API key: {exc}")
+        sys.exit(1)
 
     # Create a configuration dictionary
     config = {

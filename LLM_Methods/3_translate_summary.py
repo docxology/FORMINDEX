@@ -1,8 +1,10 @@
+import argparse
 import logging
 import os
+import sys
 from openai import OpenAI
 from utils import load_file, save_file, get_api_key
-from config import USER_CONFIG
+from config import USER_CONFIG, ensure_directories
 
 # Configure logging
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
@@ -25,7 +27,13 @@ def split_text(text, max_chunk_size=3000):
     """Split text into chunks of maximum size."""
     return [text[i:i+max_chunk_size] for i in range(0, len(text), max_chunk_size)]
 
-def process_literature_summary(input_file: str, output_dir: str, client: OpenAI, language: str) -> None:
+def translation_output_path(output_dir: str, input_file: str, language: str) -> str:
+    """Canonical path for a translated summary (matches committed outputs)."""
+    output_file_name = f'translated_{language}_' + os.path.basename(input_file)
+    return os.path.join(output_dir, language, output_file_name)
+
+def process_literature_summary(input_file: str, output_dir: str, client: OpenAI,
+                               language: str, force: bool = False) -> bool:
     """
     Process a literature summary file, send it to LLM for translation, and save the response as markdown.
 
@@ -34,8 +42,17 @@ def process_literature_summary(input_file: str, output_dir: str, client: OpenAI,
         output_dir (str): Directory to save the translated summary.
         client (OpenAI): OpenAI client instance.
         language (str): Target language for translation.
+        force (bool): Overwrite an existing translation when True.
+
+    Returns:
+        bool: True when a new translation was written, False when skipped or failed.
     """
     try:
+        output_file_path = translation_output_path(output_dir, input_file, language)
+        if os.path.exists(output_file_path) and not force:
+            logger.info(f"Translation already exists: {output_file_path}. Skipping LLM request.")
+            return False
+
         logger.info(f"Processing file: {input_file} for translation to {language}")
 
         # Load summary content
@@ -44,6 +61,7 @@ def process_literature_summary(input_file: str, output_dir: str, client: OpenAI,
         # Split the content into smaller chunks
         chunks = split_text(summary_content)
         translated_chunks = []
+        failed_chunks = []
 
         for i, chunk in enumerate(chunks):
             logger.info(f"Translating chunk {i+1}/{len(chunks)} for {language}")
@@ -61,27 +79,39 @@ def process_literature_summary(input_file: str, output_dir: str, client: OpenAI,
                 translated_chunks.append(response.choices[0].message.content)
             except Exception as e:
                 logger.error(f"Error translating chunk {i+1} for {language}: {str(e)}")
-                translated_chunks.append(chunk)  # Append original chunk if translation fails
+                failed_chunks.append(i + 1)
+
+        if failed_chunks:
+            logger.error(
+                f"Skipping {output_file_path}: chunk(s) {failed_chunks} failed. "
+                "No translation was written so a later run can retry."
+            )
+            return False
 
         # Combine translated chunks
         translated_summary = "\n".join(translated_chunks)
 
-        # Prepare the output file path
-        output_file_name = f'translated_{language}_' + os.path.basename(input_file)
-        language_specific_output_dir = os.path.join(output_dir, language)
-        output_file_path = os.path.join(language_specific_output_dir, output_file_name)
-
         # Ensure the language-specific output directory exists
-        os.makedirs(language_specific_output_dir, exist_ok=True)
+        os.makedirs(os.path.dirname(output_file_path), exist_ok=True)
 
-        # Save the translated summary as markdown
-        save_file(translated_summary, output_file_path)
+        # Save atomically so a partial write never looks complete
+        temp_file_path = output_file_path + '.tmp'
+        try:
+            save_file(translated_summary, temp_file_path)
+            os.replace(temp_file_path, output_file_path)
+        except Exception:
+            if os.path.exists(temp_file_path):
+                os.remove(temp_file_path)
+            raise
 
         logger.info(f"Translated summary saved as markdown: {output_file_path}")
+        return True
     except Exception as e:
         logger.error(f"Error processing file {input_file} for translation to {language}: {str(e)}")
+        return False
 
-def process_literature_summaries(input_dir: str, output_dir: str, config: dict) -> None:
+def process_literature_summaries(input_dir: str, output_dir: str, config: dict,
+                                 force: bool = False) -> None:
     try:
         logger.info("Starting literature summary processing")
 
@@ -108,12 +138,9 @@ def process_literature_summaries(input_dir: str, output_dir: str, config: dict) 
             if file_name.endswith('_bibliography_summary.md'):
                 input_file = os.path.join(input_dir, file_name)
                 logger.info(f"Found input file: {input_file}")
-                with open(input_file, 'r', encoding='utf-8') as f:
-                    content = f.read()
-                    logger.info(f"Successfully read {len(content)} characters from the input file")
                 
                 for language in TARGET_LANGUAGES:
-                    process_literature_summary(input_file, output_dir, client, language)
+                    process_literature_summary(input_file, output_dir, client, language, force=force)
                 files_processed += 1
 
         if files_processed == 0:
@@ -127,10 +154,28 @@ def process_literature_summaries(input_dir: str, output_dir: str, config: dict) 
         raise
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Translate committed literature summaries.")
+    parser.add_argument(
+        "--force",
+        action="store_true",
+        help="Overwrite existing translations instead of skipping them.",
+    )
+    args = parser.parse_args()
+
     logger.info("Starting script execution")
     logger.info(f"Base directory: {base_dir}")
     logger.info(f"Input directory: {INPUT_DIR}")
     logger.info(f"Output directory: {OUTPUT_DIR}")
+
+    # Create the configured output directories at run time, not on import.
+    ensure_directories(USER_CONFIG['output_dirs'])
+
+    # Report a friendly error and exit non-zero when no credential is available.
+    try:
+        get_api_key()
+    except ValueError as exc:
+        logger.error(f"Error getting API key: {exc}")
+        sys.exit(1)
 
     # Create a configuration dictionary
     config = {
@@ -142,6 +187,6 @@ if __name__ == "__main__":
     }
 
     # Process the literature summaries in the input directory
-    process_literature_summaries(INPUT_DIR, OUTPUT_DIR, config)
+    process_literature_summaries(INPUT_DIR, OUTPUT_DIR, config, force=args.force)
 
     logger.info("Script execution completed")

@@ -60,15 +60,11 @@ USER_CONFIG = {
         'presence_penalty': 0.0,
         'n': 1,
         'stream': False,
-        'stop': None,
-        'api_key': read_api_key()  # environment first, then a local git-ignored file
+        'stop': None
     },
     'chunk_size': 100000,  # Number of tokens per chunk
     'overlap': 1000  # Number of overlapping tokens between chunks
 }
-
-# Ensure output directories exist
-ensure_directories(USER_CONFIG['output_dirs'])
 
 # Default configuration
 DEFAULT_CONFIG = {
@@ -83,7 +79,7 @@ DEFAULT_CONFIG = {
 }
 
 # Add a new function for text chunking
-def chunk_text(text: str, chunk_size: int, overlap: int) -> list:
+def chunk_text(text: str, chunk_size: int, overlap: int, encoding_name: str = None) -> list:
     """
     Split the input text into chunks of specified size with overlap.
 
@@ -91,6 +87,8 @@ def chunk_text(text: str, chunk_size: int, overlap: int) -> list:
         text (str): The input text to be chunked.
         chunk_size (int): The maximum number of tokens per chunk.
         overlap (int): The number of overlapping tokens between chunks.
+        encoding_name (str): Optional tiktoken encoding name. Defaults to the
+            encoding for the configured model.
 
     Returns:
         list: A list of text chunks.
@@ -98,7 +96,10 @@ def chunk_text(text: str, chunk_size: int, overlap: int) -> list:
     import tiktoken
 
     # Get the encoding for the specified model
-    encoding = tiktoken.encoding_for_model(USER_CONFIG['llm_params']['model'])
+    if encoding_name:
+        encoding = tiktoken.get_encoding(encoding_name)
+    else:
+        encoding = tiktoken.encoding_for_model(USER_CONFIG['llm_params']['model'])
     
     # Encode the text into tokens
     tokens = encoding.encode(text)
