@@ -12,7 +12,8 @@ summaries, translations, and audio.
 Published archive: doi:10.5281/zenodo.13927024.
 
 It is a **script collection, not a package**. There is no `pyproject.toml` or
-`setup.py`, no importable distribution, no CI, and no native build step. Do not add
+`setup.py`, no importable distribution, and no native build step; the GitHub
+Actions CI workflow runs the offline fixture check and unit tests. Do not add
 packaging metadata to "modernise" it; the value is in the analyses and the
 committed outputs.
 
