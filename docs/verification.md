@@ -21,13 +21,13 @@ The sample verifier reads `Initial_Files/FORMIS 2024(July)-Bibtext_316_sample.tx
 
 ## Repository-standard checks
 
-`scripts/render_manuscript.py` requires PyYAML. Use an environment with PyYAML (for example `python -m pip install pyyaml` or `uv run --no-project --with pyyaml python scripts/...`):
+`Scripts/render_manuscript.py` requires PyYAML. Use an environment with PyYAML (for example `python -m pip install pyyaml` or `uv run --no-project --with pyyaml python scripts/...`):
 
 ```bash
-python scripts/check_versioning.py
-python scripts/render_manuscript.py --root . --validate-only
-python scripts/render_manuscript.py --root . --formats md,html --output-dir output/manuscript
-python scripts/render_manuscript.py --root . --check
+python Scripts/check_versioning.py
+python Scripts/render_manuscript.py --root . --validate-only
+python Scripts/render_manuscript.py --root . --formats md,html --output-dir output/manuscript
+python Scripts/render_manuscript.py --root . --check
 ```
 
 Version `0.3.0` must agree across `pyproject.toml`, `CITATION.cff`, and the newest released `CHANGELOG.md` heading. The manuscript check verifies the seven listed sections exist, are non-empty, stay inside `docs/manuscript/`, and contain no unresolved placeholders, and that rendered output under `output/manuscript/` matches `render_manifest.json` SHA-256 digests.
@@ -46,6 +46,6 @@ The metadata-only `pyproject.toml` has no `src/<package>/__init__.py` because FO
 | --- | --- | --- |
 | Retained sample behavior | `python Scripts/Verify_FORMIS_Sample.py` | Parser, topic matching, and JSON exporters reproduce recorded sample counts offline |
 | Unit tests | `python -m unittest discover -s tests -v` | Real fixture and synthetic temporary-data regressions pass |
-| Versioning | `python scripts/check_versioning.py` | `0.3.0` agrees in `pyproject.toml`, `CITATION.cff`, and `CHANGELOG.md` |
-| Manuscript standard | `scripts/render_manuscript.py` validate/render/`--check` | Listed sections and manifest digests are valid |
+| Versioning | `python Scripts/check_versioning.py` | `0.3.0` agrees in `pyproject.toml`, `CITATION.cff`, and `CHANGELOG.md` |
+| Manuscript standard | `Scripts/render_manuscript.py` validate/render/`--check` | Listed sections and manifest digests are valid |
 | Full Template build | [rendering.md](rendering.md) | Pinned Template PDF/HTML render and validation reports; separate from the offline standard render |

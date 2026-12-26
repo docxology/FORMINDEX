@@ -13,4 +13,4 @@ The manifest-level sample verifier exercises the native parser, topic selector, 
 
 ## CI
 
-`.github/workflows/ci.yml` installs `requirements.txt` and `LLM_Methods/requirements.txt`, runs the retained FORMIS sample verifier and unit tests, and validates version consistency and manuscript sources/outputs with `scripts/check_versioning.py` and `scripts/render_manuscript.py`. Keep new tests deterministic and offline, and do not commit API keys or redistribute bulk FORMIS exports.
+`.github/workflows/ci.yml` installs `requirements.txt` and `LLM_Methods/requirements.txt`, runs the retained FORMIS sample verifier and unit tests, and validates version consistency and manuscript sources/outputs with `Scripts/check_versioning.py` and `Scripts/render_manuscript.py`. Keep new tests deterministic and offline, and do not commit API keys or redistribute bulk FORMIS exports.

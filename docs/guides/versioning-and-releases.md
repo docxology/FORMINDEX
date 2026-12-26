@@ -13,7 +13,7 @@ A `src/<package>/__init__.py` version does not exist because there is no install
 Check consistency with:
 
 ```bash
-python scripts/check_versioning.py
+python Scripts/check_versioning.py
 ```
 
 Before release: keep scripts, docs, manuscript, tests, and `CHANGELOG.md` in sync; add release notes under `docs/releases/`; record validation evidence; and tag only with maintainer authorization. The Zenodo archive `10.5281/zenodo.13927024`, dated October 2024 reports, retained exports, and historical outputs keep their original provenance. Never move or delete tags or minted DOIs, and never hand-edit retained generated outputs.

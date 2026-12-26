@@ -18,9 +18,9 @@ All seven listed sections are placeholder-free and validated offline.
 The helper script requires PyYAML in the Python environment:
 
 ```bash
-python scripts/render_manuscript.py --root . --validate-only
-python scripts/render_manuscript.py --root . --formats md,html --output-dir output/manuscript
-python scripts/render_manuscript.py --root . --check
+python Scripts/render_manuscript.py --root . --validate-only
+python Scripts/render_manuscript.py --root . --formats md,html --output-dir output/manuscript
+python Scripts/render_manuscript.py --root . --check
 ```
 
 Rendered output belongs under `output/manuscript/` (ignored) with a deterministic `render_manifest.json` of SHA-256 digests. Never hand-edit rendered outputs.

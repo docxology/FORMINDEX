@@ -25,6 +25,6 @@ jobs:
       - name: Check versioning and manuscript
         run: |
           python -m pip install pyyaml
-          python scripts/check_versioning.py
-          python scripts/render_manuscript.py --root . --formats md,html --output-dir output/manuscript
-          python scripts/render_manuscript.py --root . --check
+          python Scripts/check_versioning.py
+          python Scripts/render_manuscript.py --root . --formats md,html --output-dir output/manuscript
+          python Scripts/render_manuscript.py --root . --check

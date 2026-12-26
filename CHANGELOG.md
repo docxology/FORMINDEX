@@ -19,7 +19,7 @@ or DOI is minted by this documentation change.
 - Metadata-only `pyproject.toml` declaring `[project].version = "0.3.0"` and the
   dependencies mirrored from `requirements.txt`; FORMINDEX remains a direct-run
   script collection with no build backend or importable distribution.
-- `scripts/render_manuscript.py` and `scripts/check_versioning.py`; manuscript
+- `Scripts/render_manuscript.py` and `Scripts/check_versioning.py`; manuscript
   configuration now declares `paper.version` and the ordered `files` list for the
   existing seven placeholder-free sections, rendered to `output/manuscript/` with
   a checked SHA-256 manifest.
