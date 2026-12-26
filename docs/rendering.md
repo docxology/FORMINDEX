@@ -45,3 +45,8 @@ The configured combined editions are under `output/pdf/` and
 `output/reports/rendered_provenance.json` for validation and the consumed
 manuscript paths. The dated PDFs under [Reports](../Reports/) are retained
 historical work.
+
+For the offline repository-standard check (no Template runtime), use
+`python scripts/render_manuscript.py --root . --formats md,html --output-dir output/manuscript`
+and `--check` with PyYAML installed; see
+[guides/manuscript-rendering.md](guides/manuscript-rendering.md).

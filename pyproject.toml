@@ -1,0 +1,32 @@
+# Metadata-only PEP 621 manifest for the docxology public-repository standard.
+# FORMINDEX is a script collection: there is no build backend or installable
+# package, and scripts are still run directly with python3 from the checkout.
+[project]
+name = "formindex"
+version = "0.3.0"
+description = "FORMINDEX (FORMIS INtegrated Database EXploration): scripts and retained analyses for the July 2024 FORMIS ant-literature bibliography"
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Daniel Ari Friedman", email = "daniel@activeinference.institute" }]
+requires-python = ">=3.11"
+dependencies = [
+    "chardet==5.2.0",
+    "matplotlib",
+    "seaborn",
+    "wordcloud",
+    "scikit-learn",
+    "numpy",
+    "scipy",
+]
+
+[project.optional-dependencies]
+llm = ["openai", "tiktoken", "python-dotenv"]
+
+[project.urls]
+Repository = "https://github.com/docxology/FORMINDEX"
+Archive = "https://doi.org/10.5281/zenodo.13927024"
+
+[tool.pytest.ini_options]
+# Unit tests use the standard-library unittest runner:
+# python -m unittest discover -s tests -v
+testpaths = ["tests"]
