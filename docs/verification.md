@@ -7,7 +7,7 @@ Run verification from a clean checkout with Python 3.11 or newer. The offline ch
 ```bash
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install -r requirements.txt -r LLM_Methods/requirements.txt
+python -m pip install -r requirements-dev.txt
 ```
 
 ## Evidence commands
@@ -49,3 +49,12 @@ The metadata-only `pyproject.toml` has no `src/<package>/__init__.py` because FO
 | Versioning | `python Scripts/check_versioning.py` | `0.3.0` agrees in `pyproject.toml`, `CITATION.cff`, and `CHANGELOG.md` |
 | Manuscript standard | `Scripts/render_manuscript.py` validate/render/`--check` | Listed sections and manifest digests are valid |
 | Full Template build | [rendering.md](rendering.md) | Pinned Template PDF/HTML render and validation reports; separate from the offline standard render |
+
+## Lint and coverage gates
+
+CI runs `python -m ruff check Scripts tests Methods LLM_Methods` and measures
+coverage over `Scripts`, `Methods`, and `LLM_Methods` with `coverage.py`. The
+minimum accepted total coverage is 55% (configured in `pyproject.toml`), and
+runtime dependencies are pinned in `requirements.txt` and
+`LLM_Methods/requirements.txt`; `tests/test_requirements_contract.py` fails if a
+requirement loses its exact pin or drifts from `pyproject.toml`.

@@ -8,6 +8,15 @@ or DOI is minted by this documentation change.
 
 ## [Unreleased]
 
+### Added
+
+- Pinned runtime and LLM dependencies in `requirements.txt` and `LLM_Methods/requirements.txt`, plus pinned `requirements-dev.txt` for lint/coverage tooling, with a contract test enforcing exact pins and `pyproject.toml` parity.
+- Ruff lint gate and `coverage.py` measurement with a 55% floor in CI, and per-entrypoint tests for `Read_in_FORMIS.py`, `Generate_Target_Bibliographies.py`, `Keyword_Analysis.py`, `Visualize_FORMIS.py`, `Verify_FORMIS_Sample.py`, and `Location_Analysis.py`.
+
+### Fixed
+
+- `Keyword_Analysis.py` now handles empty datasets and missing location data without raising.
+
 ## [0.3.0] - 2026-12-26
 
 ### Added

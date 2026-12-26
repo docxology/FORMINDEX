@@ -11,16 +11,17 @@ authors = [{ name = "Daniel Ari Friedman", email = "daniel@activeinference.insti
 requires-python = ">=3.11"
 dependencies = [
     "chardet==5.2.0",
-    "matplotlib",
-    "seaborn",
-    "wordcloud",
-    "scikit-learn",
-    "numpy",
-    "scipy",
+    "matplotlib==3.11.2",
+    "seaborn==0.13.2",
+    "wordcloud==1.9.6",
+    "scikit-learn==1.10.0",
+    "numpy==2.5.5",
+    "scipy==1.18.1",
 ]
 
 [project.optional-dependencies]
-llm = ["openai", "tiktoken", "python-dotenv"]
+llm = ["openai==3.76.1", "tiktoken==0.14.0", "python-dotenv==1.2.5"]
+dev = ["ruff==0.17.8", "coverage==7.18.0"]
 
 [project.urls]
 Repository = "https://github.com/docxology/FORMINDEX"
@@ -30,3 +31,22 @@ Archive = "https://doi.org/10.5281/zenodo.13927024"
 # Unit tests use the standard-library unittest runner:
 # python -m unittest discover -s tests -v
 testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F"]
+ignore = ["E501", "E701", "E702", "E741"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["E402"]
+"Scripts/Visualize_FORMIS.py" = ["E402"]
+
+[tool.coverage.run]
+source = ["Scripts", "Methods", "LLM_Methods"]
+
+[tool.coverage.report]
+fail_under = 55
+show_missing = true

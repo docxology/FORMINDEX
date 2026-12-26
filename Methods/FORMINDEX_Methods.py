@@ -13,7 +13,6 @@ from sklearn.feature_extraction.text import CountVectorizer
 from sklearn.decomposition import LatentDirichletAllocation
 import chardet
 import json
-from scipy.sparse import csr_matrix
 
 def add_paths():
     """Add necessary paths to sys.path."""
@@ -190,7 +189,6 @@ def process_endnote_xml(root):
         ref_type = record.findtext('.//ref-type').strip() if record.findtext('.//ref-type') else ''
         title = record.findtext('.//titles/title').strip() if record.findtext('.//titles/title') else ''
         author = record.findtext('.//contributors/authors/author').strip() if record.findtext('.//contributors/authors/author') else ''
-        secondary_title = (record.findtext('.//secondary-title') or '').strip()  # Handle missing secondary-title
 
         # Add extraction of missing fields
         journal = record.findtext('.//journal').strip() if record.findtext('.//journal') else ''

@@ -1,0 +1,5 @@
+# Development and CI tooling pinned alongside the runtime requirements.
+-r requirements.txt
+-r LLM_Methods/requirements.txt
+ruff==0.17.8
+coverage==7.18.0
