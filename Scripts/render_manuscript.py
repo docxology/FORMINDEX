@@ -1,7 +1,15 @@
 #!/usr/bin/env python3
 """Validate, render, and verify docs/manuscript/ offline with a deterministic manifest."""
 from __future__ import annotations
-import argparse, hashlib, html, json, os, re, shutil, subprocess, sys
+import argparse
+import hashlib
+import html
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
 from pathlib import Path
 import yaml
 

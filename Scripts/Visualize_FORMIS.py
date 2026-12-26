@@ -10,9 +10,6 @@ from collections import defaultdict
 import numpy as np
 import seaborn as sns
 import matplotlib.pyplot as plt
-from scipy.sparse import csr_matrix
-from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.metrics.pairwise import cosine_similarity
 from collections import Counter
 import glob
 import logging
@@ -31,7 +28,7 @@ parent_dir = os.path.dirname(script_dir)
 sys.path.append(parent_dir)
 
 from Methods.FORMINDEX_Methods import (
-    add_paths, ensure_virtualenv, create_histogram, create_time_series,
+    create_histogram, create_time_series,
     create_word_cloud, perform_topic_modeling, plot_top_entities
 )
 
@@ -114,7 +111,7 @@ def create_coauthorship_heatmap(bibtex_records, output_dir, prefix=''):
     plt.figure(figsize=(20, 16))
     sns.set(font_scale=1.2)
     
-    ax = sns.heatmap(coauthorship_matrix, 
+    sns.heatmap(coauthorship_matrix, 
                      mask=mask,
                      annot=True, 
                      fmt='.0f', 

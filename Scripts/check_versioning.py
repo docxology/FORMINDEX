@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Check version consistency across pyproject.toml, package __version__, CITATION.cff and CHANGELOG.md."""
 from __future__ import annotations
-import re, sys, tomllib
+import re
+import tomllib
 from pathlib import Path
 
 VERSION_PATTERN = re.compile(r"^(?:\d{4}\.\d{1,2}\.\d{1,2}(?:\.\d+)?|\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?)$")

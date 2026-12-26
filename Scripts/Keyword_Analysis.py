@@ -107,10 +107,13 @@ def create_location_bar_chart(location_counter: Counter, output_path: str, title
         title (str): Title of the chart.
     """
     top_20 = location_counter.most_common(20)
-    locations, counts = zip(*top_20)
 
     plt.figure(figsize=(12, 8))
-    sns.barplot(x=list(counts), y=list(locations))
+    if top_20:
+        locations, counts = zip(*top_20)
+        sns.barplot(x=list(counts), y=list(locations))
+    else:
+        plt.text(0.5, 0.5, 'No location data', ha='center', va='center')
     plt.title(title)
     plt.xlabel('Number of Papers')
     plt.ylabel('Location')
@@ -126,10 +129,12 @@ def create_location_wordcloud(location_counter: Counter, output_path: str):
         location_counter (Counter): Counter of locations.
         output_path (str): Path to save the output image.
     """
-    wordcloud = WordCloud(width=800, height=400, background_color='white').generate_from_frequencies(location_counter)
-    
     plt.figure(figsize=(10, 5))
-    plt.imshow(wordcloud, interpolation='bilinear')
+    if location_counter:
+        wordcloud = WordCloud(width=800, height=400, background_color='white').generate_from_frequencies(location_counter)
+        plt.imshow(wordcloud, interpolation='bilinear')
+    else:
+        plt.text(0.5, 0.5, 'No location data', ha='center', va='center')
     plt.axis('off')
     plt.tight_layout(pad=0)
     plt.savefig(output_path)
@@ -165,7 +170,8 @@ def analyze_and_visualize(file_path: str, output_dir: str, prefix: str = ''):
         f.write("=" * 40 + "\n\n")
         f.write(f"Total number of papers: {total_papers}\n")
         f.write(f"Number of papers with keywords: {papers_with_keywords}\n")
-        f.write(f"Percentage of papers with keywords: {papers_with_keywords/total_papers*100:.2f}%\n")
+        percentage = papers_with_keywords / total_papers * 100 if total_papers else 0.0
+        f.write(f"Percentage of papers with keywords: {percentage:.2f}%\n")
         f.write(f"Range of keywords per paper: {min_keywords} to {max_keywords}\n")
         f.write(f"Average number of keywords per paper: {avg_keywords:.2f}\n\n")
         
