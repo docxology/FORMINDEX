@@ -1,0 +1,41 @@
+# Changelog
+
+All notable changes to `FORMINDEX` are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html). Version `0.3.0`
+aligns the declared metadata with the newest existing `0.3` tag line; no new tag
+or DOI is minted by this documentation change.
+
+## [Unreleased]
+
+## [0.3.0] - 2026-12-26
+
+### Added
+
+- Docxology public-repository standard surfaces: `CONTRIBUTING.md`,
+  `compliance_profile.yaml`, `codemeta.json`, `run.sh`, `docs/documentation-index.md`,
+  `docs/repository-standard.md`, `docs/verification.md`, `docs/guides/`,
+  `docs/api/index.md`, `docs/releases/v0.3.0.md`, and `docs/manuscript/figures/README.md`.
+- Metadata-only `pyproject.toml` declaring `[project].version = "0.3.0"` and the
+  dependencies mirrored from `requirements.txt`; FORMINDEX remains a direct-run
+  script collection with no build backend or importable distribution.
+- `Scripts/render_manuscript.py` and `Scripts/check_versioning.py`; manuscript
+  configuration now declares `paper.version` and the ordered `files` list for the
+  existing seven placeholder-free sections, rendered to `output/manuscript/` with
+  a checked SHA-256 manifest.
+- CI validates version consistency and manuscript sources/outputs alongside the
+  retained FORMIS sample check and unit tests.
+
+### Changed
+
+- `CITATION.cff` now carries `version: "0.3.0"`; README and documentation map
+  link to the new standard pages. Retained reports, exports, topic outputs, and
+  the Zenodo archive `10.5281/zenodo.13927024` are unchanged.
+
+## [0.1.0] - 2024-10-13
+
+### Added
+
+- Initial FORMINDEX release accompanying the October 2024 FORMIS bibliographic
+  reports, conversion scripts, targeted bibliographies, and visualizations;
+  archived at [Zenodo 13927024](https://doi.org/10.5281/zenodo.13927024).

@@ -2,6 +2,7 @@ manuscript_dir: docs/manuscript
 paper:
   title: "FORMINDEX: Inspecting the FORMIS Bibliographic Workflow"
   subtitle: "Offline verification of the retained July 2024 sample"
+  version: "0.3.0"
 authors:
   - name: "Daniel Ari Friedman"
     orcid: "0000-0001-6232-9096"
@@ -23,3 +24,12 @@ llm:
     enabled: false
   translations:
     enabled: false
+
+files:
+  - 00_abstract.md
+  - 01_introduction.md
+  - 02_methods.md
+  - 03_results.md
+  - 04_discussion.md
+  - 05_availability.md
+  - 99_references.md

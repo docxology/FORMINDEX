@@ -15,3 +15,8 @@ retain their original form.
 
 See the [configuration](config.yaml), [preamble](preamble.md),
 [bibliography](references.bib) and [rendering instructions](../rendering.md).
+
+
+## Repository-standard configuration
+
+`config.yaml` declares `paper.version: "0.3.0"` and lists the seven placeholder-free sections in order (abstract through references). `Scripts/render_manuscript.py` validates and renders these offline to `output/manuscript/` with a deterministic SHA-256 manifest; see [../guides/manuscript-rendering.md](../guides/manuscript-rendering.md). The pinned Template build remains documented in [../rendering.md](../rendering.md). Figure staging notes are in [figures/README.md](figures/README.md).

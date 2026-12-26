@@ -9,3 +9,5 @@ authors:
 repository-code: "https://github.com/docxology/FORMINDEX"
 abstract: "Analysis platform for the FORMIS ant-literature database — converts the ~80,000-record BibTeX export to JSON, then builds publication-trend and co-authorship visualizations plus LLM summaries, translations and podcasts via NotebookLM, OpenAI and Perplexity."
 license: MIT
+version: "0.3.0"
+date-released: "2026-12-26"

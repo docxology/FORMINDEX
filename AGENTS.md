@@ -11,11 +11,14 @@ summaries, translations, and audio.
 
 Published archive: doi:10.5281/zenodo.13927024.
 
-It is a **script collection, not a package**. There is no `pyproject.toml` or
+It is a **script collection, not an importable package**. There is no
 `setup.py`, no importable distribution, and no native build step; the GitHub
-Actions CI workflow runs the offline fixture check and unit tests. Do not add
-packaging metadata to "modernise" it; the value is in the analyses and the
-committed outputs.
+Actions CI workflow runs the offline fixture check, unit tests, and standard
+manuscript/version validation. `pyproject.toml` is a metadata-only PEP 621
+manifest required by the docxology public-repository standard (version and
+dependencies mirrored from `requirements.txt`) and intentionally declares no
+build backend. Do not add packaging or build tooling to "modernise" it; the
+value is in the analyses and the committed outputs.
 
 ## Layout
 

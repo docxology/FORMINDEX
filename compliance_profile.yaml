@@ -1,0 +1,77 @@
+# Compliance profile for docxology public repositories.
+# Read by scripts/check_compliance.py; keep in sync with docs/repository-standard.md.
+standard: docxology-public-repository-standard
+standard_version: "0.1.0"
+inherits: docxology/template
+
+required_files:
+  - README.md
+  - LICENSE
+  - CITATION.cff
+  - CHANGELOG.md
+  - AGENTS.md
+  - CONTRIBUTING.md
+  - pyproject.toml
+  - docs/README.md
+  - docs/documentation-index.md
+  - docs/repository-standard.md
+  - docs/verification.md
+  - docs/manuscript/README.md
+  - docs/manuscript/config.yaml
+  - docs/manuscript/references.bib
+  - docs/api/README.md
+
+required_directories:
+  - docs
+  - docs/manuscript
+  - docs/api
+  - docs/guides
+  - tests
+  - .github/workflows
+
+recommended_files:
+  - codemeta.json
+  - compliance_profile.yaml
+  - run.sh
+  - docs/releases/v0.3.0.md
+
+tests:
+  minimum_test_files: 1
+  command: "python -m unittest discover -s tests -v"
+
+manuscript:
+  root: docs/manuscript
+  config: docs/manuscript/config.yaml
+  bibliography: docs/manuscript/references.bib
+  render_manifest: output/manuscript/render_manifest.json
+  files_list_scope: >-
+    The existing seven placeholder-free manuscript sections (00_abstract through
+    99_references) are the canonical manuscript sources and are listed in config.yaml.
+
+versioning:
+  scheme: semver-or-calver
+  sources:
+    - pyproject.toml
+    - CITATION.cff
+    - CHANGELOG.md
+  package_layout: >-
+    FORMINDEX is a script collection, not an installable package: there is no
+    src/<package>/__init__.py. pyproject.toml is a metadata-only PEP 621 manifest
+    with no build backend, so the versioning.package check is reported as a
+    recommended warning and is expected for this layout.
+  notes: >-
+    Version 0.3.0 aligns the declared metadata with the newest existing 0.3 tag
+    line. The Zenodo DOI 10.5281/zenodo.13927024 and retained reports are unchanged.
+
+api_docs:
+  directory: docs/api
+  generated_index: docs/api/index.md
+  mode: hand-maintained script and helper index (script collection, no package)
+  command: "python -m unittest discover -s tests -v"
+
+severity_levels:
+  - critical
+  - major
+  - medium
+  - minor
+  - ambitious

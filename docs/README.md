@@ -3,6 +3,15 @@
 FORMINDEX works with the July 2024 FORMIS ant-literature export. Use the
 maintained guides below to distinguish local operations from retained results.
 
+## Repository-standard documentation
+
+- [Documentation index](documentation-index.md) — complete map of documentation pages and guides.
+- [Repository standard](repository-standard.md) — the docxology public-repository standard this repository follows.
+- [Verification](verification.md) — exact offline verification commands and what they prove.
+- [Getting started](guides/getting-started.md), [testing](guides/testing.md), [manuscript rendering](guides/manuscript-rendering.md), and [versioning and releases](guides/versioning-and-releases.md) — task-oriented guides.
+- [API index](api/index.md) and [script interfaces](api/README.md) — script and helper function reference.
+- [Release notes v0.3.0](releases/v0.3.0.md) — version alignment and standard-adoption record.
+
 - [Local data workflow and offline verification](workflow.md)
 - [Bibliographic script and file interfaces](api/README.md)
 - [Manuscript source and section order](manuscript/README.md)

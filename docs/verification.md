@@ -1,0 +1,51 @@
+# Verification — FORMINDEX
+
+Run verification from a clean checkout with Python 3.11 or newer. The offline checks need only the local dependencies in `requirements.txt` and the retained sample fixture; no provider API key is required.
+
+## Install dependencies
+
+```bash
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements.txt -r LLM_Methods/requirements.txt
+```
+
+## Evidence commands
+
+```bash
+python Scripts/Verify_FORMIS_Sample.py
+python -m unittest discover -s tests -v
+```
+
+The sample verifier reads `Initial_Files/FORMIS 2024(July)-Bibtext_316_sample.txt`, checks 317 decoded entry headings and parsed records (198 articles, 85 technical reports, 28 collection chapters, 4 doctoral theses, 2 books), 23 configured targets, 15 nonempty targets, 580 record-to-topic memberships, 47 `Foraging` memberships, and the 317-record `Art` substring artifact caused by "Part of FORMIS" notes. It also checks encoding fallback (`latin-1` restart), UTF-8 JSON export/reload round trips, and targeted bibliography save/reload round trips in a temporary directory. The unittest suite covers multiline BibTeX parsing, topic-label alignment, audit fixes, and round-two fixes.
+
+## Repository-standard checks
+
+`Scripts/render_manuscript.py` requires PyYAML. Use an environment with PyYAML (for example `python -m pip install pyyaml` or `uv run --no-project --with pyyaml python scripts/...`):
+
+```bash
+python Scripts/check_versioning.py
+python Scripts/render_manuscript.py --root . --validate-only
+python Scripts/render_manuscript.py --root . --formats md,html --output-dir output/manuscript
+python Scripts/render_manuscript.py --root . --check
+```
+
+Version `0.3.0` must agree across `pyproject.toml`, `CITATION.cff`, and the newest released `CHANGELOG.md` heading. The manuscript check verifies the seven listed sections exist, are non-empty, stay inside `docs/manuscript/`, and contain no unresolved placeholders, and that rendered output under `output/manuscript/` matches `render_manifest.json` SHA-256 digests.
+
+Run the docxology compliance audit from a checkout of `docxology/template_docxology_public`:
+
+```bash
+python scripts/check_compliance.py --root /path/to/FORMINDEX
+```
+
+The metadata-only `pyproject.toml` has no `src/<package>/__init__.py` because FORMINDEX is a script collection; the checker reports the missing package as a recommended warning, not a failure, as documented in `compliance_profile.yaml`.
+
+## What each surface proves
+
+| Surface | Verified by | Proves |
+| --- | --- | --- |
+| Retained sample behavior | `python Scripts/Verify_FORMIS_Sample.py` | Parser, topic matching, and JSON exporters reproduce recorded sample counts offline |
+| Unit tests | `python -m unittest discover -s tests -v` | Real fixture and synthetic temporary-data regressions pass |
+| Versioning | `python Scripts/check_versioning.py` | `0.3.0` agrees in `pyproject.toml`, `CITATION.cff`, and `CHANGELOG.md` |
+| Manuscript standard | `Scripts/render_manuscript.py` validate/render/`--check` | Listed sections and manifest digests are valid |
+| Full Template build | [rendering.md](rendering.md) | Pinned Template PDF/HTML render and validation reports; separate from the offline standard render |
