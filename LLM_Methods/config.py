@@ -1,4 +1,5 @@
 import os
+from bisect import bisect_left
 from typing import Dict
 from dotenv import load_dotenv
 
@@ -78,51 +79,89 @@ DEFAULT_CONFIG = {
     'output_dirs': USER_CONFIG['output_dirs']
 }
 
-# Add a new function for text chunking
-def chunk_text(text: str, chunk_size: int, overlap: int, encoding_name: str = None) -> list:
-    """
-    Split the input text into chunks of specified size with overlap.
 
-    Args:
-        text (str): The input text to be chunked.
-        chunk_size (int): The maximum number of tokens per chunk.
-        overlap (int): The number of overlapping tokens between chunks.
-        encoding_name (str): Optional tiktoken encoding name. Defaults to the
-            encoding for the configured model.
+def require_response_text(choice) -> str:
+    """Accept only a normal, unrefused text completion. Keep its text verbatim."""
+    reason = getattr(choice, "finish_reason", None)
+    if reason in ("length", "content_filter"):
+        raise ValueError(f"Provider returned incomplete text ({reason})")
+    if reason != "stop":
+        raise ValueError("Provider did not report a normal stop")
+    message = choice.message
+    if getattr(message, "refusal", None) is not None:
+        raise ValueError("Provider refused the request")
+    value = message.content
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError("Provider returned blank or non-text content")
+    return value
 
-    Returns:
-        list: A list of text chunks.
+
+def chunk_text(text: str, chunk_size: int, overlap: int, encoding_name: str = None,
+               *, fits_prompt=None) -> list[str]:
+    """Split at character boundaries, with up to overlap tokens of context.
+
+    Recheck each substring on its own and, when supplied, in the full prompt.
+    A character that cannot fit even without context is an explicit failure.
     """
+    if not 0 <= overlap < chunk_size:
+        raise ValueError("Require 0 <= overlap < chunk_size")
+
     import tiktoken
 
-    # Get the encoding for the specified model
     if encoding_name:
         encoding = tiktoken.get_encoding(encoding_name)
     else:
         encoding = tiktoken.encoding_for_model(USER_CONFIG['llm_params']['model'])
-    
-    # Encode the text into tokens
-    tokens = encoding.encode(text)
-    
-    chunks = []
-    start = 0
-    while start < len(tokens):
-        # Define the end of the current chunk
-        end = start + chunk_size
-        
-        # If this is not the last chunk, adjust the end to respect word boundaries
-        if end < len(tokens):
-            # Find the last space within the chunk
-            while end > start and tokens[end] != encoding.encode(" ")[0]:
-                end -= 1
-            if end == start:
-                end = start + chunk_size  # If no space found, use the original end
 
-        # Extract the chunk and decode it back to text
-        chunk = encoding.decode(tokens[start:end])
+    tokens = encoding.encode(text)
+    decoded, offsets = encoding.decode_with_offsets(tokens)
+    if decoded != text:
+        raise ValueError("Input does not round-trip through the tokenizer")
+    # A token starting inside a UTF-8 character points to that character's
+    # beginning. Cutting the original string there keeps the whole character.
+    offsets.append(len(text))
+    space = encoding.encode(" ")[0]
+    chunks = []
+    start = covered = 0
+    while covered < len(text):
+        first = bisect_left(offsets, start)
+        limit = min(first + chunk_size, len(tokens))
+        end = limit
+        if limit < len(tokens):
+            while end > first + overlap and tokens[end] != space:
+                end -= 1
+            if end <= first + overlap:
+                end = limit
+
+        # Retokenizing a substring or adding the prompt can move BPE boundaries.
+        # Every accepted chunk must include at least one new character.
+        stop = max(covered + 1, offsets[end])
+        while stop > covered:
+            chunk = text[start:stop]
+            ids = encoding.encode(chunk)
+            if len(ids) <= chunk_size and (fits_prompt is None or fits_prompt(chunk)):
+                break
+            stop -= 1
+        else:
+            if start == covered:
+                raise ValueError("Token budget cannot fit the next Unicode character")
+            start = covered  # Retry once without overlap.
+            continue
+
         chunks.append(chunk)
-        
-        # Move the start position for the next chunk, considering overlap
-        start = end - overlap
+        covered = stop
+        if covered == len(text):
+            break
+
+        # Drop any partial character at the start of the overlap. Omit at
+        # least one token so a short window cannot repeat its entire prefix.
+        start = covered
+        for i in range(max(1, len(ids) - overlap), len(ids)):
+            try:
+                suffix = encoding.decode(ids[i:], errors="strict")
+            except UnicodeDecodeError:
+                continue
+            start -= len(suffix)
+            break
 
     return chunks

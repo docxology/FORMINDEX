@@ -2,14 +2,14 @@
 
 ## Verify the retained sample
 
-Use Python 3.11 or newer in an isolated environment. The shared methods
+Use Python 3.12 or newer in an isolated environment. The shared methods
 import the plotting and text-analysis libraries even for parsing. Install
 these before running the offline check.
 
 ```bash
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install chardet==5.2.0 matplotlib seaborn wordcloud scikit-learn numpy scipy
+python -m pip install -r requirements.txt
 python Scripts/Verify_FORMIS_Sample.py
 ```
 
@@ -63,9 +63,36 @@ python LLM_Methods/3_translate_summary.py
 Existing outputs in `LLM_Methods/Inputs_and_Outputs/LLM_Written_Summary/` and
 `LLM_Methods/Inputs_and_Outputs/Translated_Summaries/` are skipped, so
 re-running only processes new inputs. Pass `--force` to
-`3_translate_summary.py` to overwrite existing translations. A run that hits a
-provider error writes neither a summary nor a translation, so the next run
-retries it.
+`3_translate_summary.py` to overwrite existing translations. Each script reports
+written, skipped and failed outputs and exits with status 1 for missing or
+empty input sets, setup errors or any failed output. Completed files remain
+available. A failed chunk leaves its output unwritten and preserves a previous
+translation on a failed forced refresh. Repeat `--force` to retry that refresh.
+A batch with only existing outputs still requires credentials and a writable
+output directory. After setup, it succeeds without sending provider requests.
+
+Each chunk needs a normal stop (`finish_reason="stop"`), no refusal and
+nonblank text. A length cutoff, content filter, tool call, missing stop
+reason or explicit refusal fails the output even when the reply contains
+text. The scripts preserve surrounding whitespace in successful replies.
+A normal stop cannot establish accuracy or completeness. Check older
+outputs for blank or partial text before relying on them. An ordinary
+retry skips existing files, including any retained translation. A forced
+retry requests **all** translations again and can incur new charges.
+
+The summary script limits each formatted user message to **7,000 tokens
+under `cl100k_base`**. It subtracts the empty template cost from the chunk
+budget, then recounts the instructions and chunk together before sending.
+The overlap of up to 1,000 tokens may shrink to keep whole Unicode code
+points and stay within the local budget. If one new character cannot fit
+even without overlap, that file fails before its first request.
+
+The pinned tokenizer maps `gpt-4o-mini` to `o200k_base`. The script reports
+that mapping by name and uses the existing `cl100k_base` vocabulary for
+its local check. The count excludes chat framing and cannot establish
+the provider's token usage or context limit. Translations split input at
+3,000 characters. Both scripts request at most 1,000 output tokens per
+chunk. Repeated cutoffs may require smaller inputs before retrying.
 
 ## Attribution and reuse
 

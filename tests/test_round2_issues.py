@@ -90,11 +90,17 @@ class RealInputChunkingTests(unittest.TestCase):
             )
 
 
+def completed_reply(content):
+    message = types.SimpleNamespace(content=content, refusal=None)
+    choice = types.SimpleNamespace(finish_reason="stop", message=message)
+    return types.SimpleNamespace(choices=[choice])
+
+
 class SummaryFailureTests(unittest.TestCase):
     def test_failed_chunk_writes_no_output(self):
         client = mock.MagicMock()
         client.chat.completions.create.side_effect = [
-            mock.Mock(choices=[mock.Mock(message=mock.Mock(content="first summary"))]),
+            completed_reply("first summary"),
             RuntimeError("provider down"),
         ]
         with tempfile.TemporaryDirectory() as tmp:
@@ -143,9 +149,7 @@ class TranslationTests(unittest.TestCase):
             existing = outdir / "Spanish" / "translated_Spanish_x_bibliography_summary.md"
             existing.write_text("existing", encoding="utf-8")
             client = self._client()
-            client.chat.completions.create.return_value = mock.Mock(
-                choices=[mock.Mock(message=mock.Mock(content="nuevo"))]
-            )
+            client.chat.completions.create.return_value = completed_reply("nuevo")
             wrote = translate_module.process_literature_summary(
                 str(infile), str(outdir), client, "Spanish", force=True
             )
@@ -161,7 +165,7 @@ class TranslationTests(unittest.TestCase):
             infile.write_text("x" * 6000, encoding="utf-8")
             client = self._client()
             client.chat.completions.create.side_effect = [
-                mock.Mock(choices=[mock.Mock(message=mock.Mock(content="uno"))]),
+                completed_reply("uno"),
                 RuntimeError("provider down"),
             ]
             wrote = translate_module.process_literature_summary(

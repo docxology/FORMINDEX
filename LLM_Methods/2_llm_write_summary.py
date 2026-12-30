@@ -4,7 +4,7 @@ import sys
 import time
 from openai import OpenAI
 from utils import get_api_key
-from config import USER_CONFIG, chunk_text, ensure_directories
+from config import USER_CONFIG, chunk_text, require_response_text
 import tiktoken
 
 # Configure logging
@@ -21,6 +21,8 @@ print("Current working directory:", os.getcwd())
 SUMMARY_PROMPT_TEMPLATE = (
     "Summarize the following text, focusing on the key points and main ideas:\n\n{chunk}"
 )
+# Local limit on formatted user text only. The verified offline vocabulary
+# differs from the default model's tokenizer and excludes chat framing.
 MAX_INPUT_TOKENS = 7000
 ENCODING_NAME = "cl100k_base"
 
@@ -39,76 +41,75 @@ def summary_output_path(output_dir: str, input_file: str) -> str:
 
 def build_summary_chunks(content: str, max_input_tokens: int = MAX_INPUT_TOKENS,
                          encoding_name: str = ENCODING_NAME) -> list:
-    """Split content so every prompt fits the model's input token budget."""
+    """Bound the formatted user text in the selected local encoding."""
     overhead = num_tokens_from_string(SUMMARY_PROMPT_TEMPLATE.format(chunk=""), encoding_name)
     chunk_token_limit = max_input_tokens - overhead
     if chunk_token_limit <= 0:
         raise ValueError("max_input_tokens is too small for the summary prompt template")
+
+    def fits_prompt(chunk):
+        prompt = SUMMARY_PROMPT_TEMPLATE.format(chunk=chunk)
+        return num_tokens_from_string(prompt, encoding_name) <= max_input_tokens
+
     return chunk_text(
-        content, chunk_token_limit, USER_CONFIG['overlap'], encoding_name=encoding_name
+        content, chunk_token_limit, USER_CONFIG['overlap'], encoding_name=encoding_name,
+        fits_prompt=fits_prompt,
     )
 
-def process_summaries(input_dir: str, output_dir: str, config: dict) -> None:
-    """
-    Process all summary files in the input directory using the provided configuration.
 
-    Args:
-        input_dir (str): Directory containing input summary files.
-        output_dir (str): Directory to save the processed summaries.
-        config (dict): Configuration dictionary.
-    """
+def process_summaries(input_dir: str, output_dir: str, config: dict) -> bool:
+    """Return true if every matching file was written or already present."""
     try:
-        logger.info("Starting summary processing")
+        if not os.path.isdir(input_dir):
+            logger.error("Input directory not found: %s", input_dir)
+            return False
+        with os.scandir(input_dir) as entries:
+            summary_files = [entry.name for entry in entries if entry.name.endswith('.md') and entry.is_file()]
+        if not summary_files:
+            logger.error("No .md files found in the input directory: %s", input_dir)
+            return False
 
-        # Get the API key
-        try:
-            api_key = get_api_key()
-        except Exception as e:
-            logger.error(f"Error getting API key: {str(e)}")
-            return
-
+        api_key = get_api_key()
         if not api_key:
-            logger.error("API key not found. Please set the OPENAI_API_KEY environment variable or add it to the LLM_keys.key file.")
-            return
-
-        # Create OpenAI client
+            raise ValueError("Set OPENAI_API_KEY or supply a local key file")
         client = OpenAI(api_key=api_key)
-
-        # Ensure the input directory exists
-        if not os.path.exists(input_dir):
-            logger.error(f"Input directory not found: {input_dir}")
-            return
-
-        # Ensure the output directory exists and is writable
         os.makedirs(output_dir, exist_ok=True)
         if not os.access(output_dir, os.W_OK):
-            logger.error(f"Permission denied: '{output_dir}'")
-            return
+            raise PermissionError(f"Permission denied: '{output_dir}'")
 
-        # Process all summary files in the input directory
-        summary_files = [f for f in os.listdir(input_dir) if f.endswith('.md')]
-        if not summary_files:
-            logger.warning(f"No .md files found in the input directory: {input_dir}")
-            return
-
+        # The name lookup is local and requires no additional vocabulary.
+        model = USER_CONFIG["llm_params"]["model"]
+        try:
+            model_encoding = tiktoken.encoding_name_for_model(model)
+        except KeyError:
+            model_encoding = "unknown"
+        logger.info(
+            "Formatted summary text limit: %d tokens under %s. Model %s maps to %s.",
+            MAX_INPUT_TOKENS, ENCODING_NAME, model, model_encoding,
+        )
+        written = skipped = failed = 0
         for filename in summary_files:
             input_file = os.path.join(input_dir, filename)
             output_file = summary_output_path(output_dir, filename)
+            if os.path.isfile(output_file):
+                logger.info("Output file already exists: %s. Skipping LLM request.", output_file)
+                skipped += 1
+                continue
 
-            # Check if the output file already exists
-            if os.path.exists(output_file):
-                logger.info(f"Output file already exists: {output_file}. Skipping LLM request.")
-                print(f"Output file already exists: {output_file}. Skipping LLM request.")
+            start_time = time.time()
+            if process_file(input_file, client, output_dir):
+                written += 1
             else:
-                # Process the summary
-                start_time = time.time()
-                process_file(input_file, client, output_dir)
-                elapsed_time = time.time() - start_time
-                logger.info(f"Elapsed time for processing {filename}: {elapsed_time:.2f} seconds")
+                failed += 1
+            logger.info("Elapsed time for processing %s: %.2f seconds", filename, time.time() - start_time)
 
-        logger.info("Summary processing completed successfully.")
+        log = logger.error if failed else logger.info
+        log("Summaries: %d written, %d skipped, %d failed", written, skipped, failed)
+        return failed == 0
     except Exception as e:
-        logger.error(f"Error in process_summaries: {str(e)}")
+        logger.error("Error in process_summaries: %s", e)
+        return False
+
 
 def process_file(file_path: str, client: OpenAI, output_dir: str = None) -> bool:
     logger.info(f"Processing file: {file_path}")
@@ -116,10 +117,12 @@ def process_file(file_path: str, client: OpenAI, output_dir: str = None) -> bool
         with open(file_path, 'r', encoding='utf-8') as file:
             content = file.read()
         
-        # Chunk the content so each prompt fits the input budget; the remainder
-        # is preserved as additional chunks instead of being truncated.
+        # Split the whole input and recount each formatted message before sending.
         chunks = build_summary_chunks(content, MAX_INPUT_TOKENS, ENCODING_NAME)
         
+        if not chunks:
+            logger.error("No content to summarize in %s", file_path)
+            return False
         summarized_chunks = []
         failed_chunks = []
         for i, chunk in enumerate(chunks):
@@ -133,10 +136,10 @@ def process_file(file_path: str, client: OpenAI, output_dir: str = None) -> bool
                 response = client.chat.completions.create(
                     model=USER_CONFIG['llm_params']['model'],
                     messages=[{"role": "user", "content": prompt}],
-                    max_tokens=1000,  # Adjust based on your needs, but keep it within limits
+                    max_tokens=1000,
                     **{k: v for k, v in USER_CONFIG['llm_params'].items() if k not in ['model', 'api_key', 'max_tokens']}
                 )
-                summarized_chunks.append(response.choices[0].message.content)
+                summarized_chunks.append(require_response_text(response.choices[0]))
             except Exception as e:
                 logger.error(f"Error processing chunk {i+1}: {str(e)}")
                 failed_chunks.append(i + 1)
@@ -175,16 +178,6 @@ def process_file(file_path: str, client: OpenAI, output_dir: str = None) -> bool
 if __name__ == "__main__":
     logger.info("Starting script execution")
 
-    # Create the configured output directories at run time, not on import.
-    ensure_directories(USER_CONFIG['output_dirs'])
-
-    # Report a friendly error and exit non-zero when no credential is available.
-    try:
-        get_api_key()
-    except ValueError as exc:
-        logger.error(f"Error getting API key: {exc}")
-        sys.exit(1)
-
     # Create a configuration dictionary
     config = {
         'base_dir': base_dir,
@@ -193,7 +186,5 @@ if __name__ == "__main__":
         }
     }
 
-    # Process the summaries
-    process_summaries(INPUT_DIR, OUTPUT_DIR, config)
-
-    logger.info("Script execution completed")
+    if not process_summaries(INPUT_DIR, OUTPUT_DIR, config):
+        sys.exit(1)

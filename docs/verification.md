@@ -1,6 +1,6 @@
 # Verification — FORMINDEX
 
-Run verification from a clean checkout with Python 3.11 or newer. The offline checks need only the local dependencies in `requirements.txt` and the retained sample fixture; no provider API key is required.
+Run verification from a clean checkout with Python 3.12 or newer. The offline checks use `requirements-dev.txt` and the retained sample fixture. They need no provider API key.
 
 ## Install dependencies
 
@@ -18,6 +18,27 @@ python -m unittest discover -s tests -v
 ```
 
 The sample verifier reads `Initial_Files/FORMIS 2024(July)-Bibtext_316_sample.txt`, checks 317 decoded entry headings and parsed records (198 articles, 85 technical reports, 28 collection chapters, 4 doctoral theses, 2 books), 23 configured targets, 15 nonempty targets, 580 record-to-topic memberships, 47 `Foraging` memberships, and the 317-record `Art` substring artifact caused by "Part of FORMIS" notes. It also checks encoding fallback (`latin-1` restart), UTF-8 JSON export/reload round trips, and targeted bibliography save/reload round trips in a temporary directory. The unittest suite covers multiline BibTeX parsing, topic-label alignment, audit fixes, and round-two fixes.
+
+For focused checks of batch failures, retries, retained translations and
+Unicode chunk boundaries, run the following from the repository root.
+
+```bash
+python -m unittest discover -s tests -p 'test_llm_batches.py' -v
+python -m unittest discover -s tests -p 'test_requirements_contract.py' -v
+```
+
+The batch tests simulate a good first reply followed by nonblank text
+marked as truncated, filtered or refused. They check exit status 1,
+unchanged bytes on a failed `--force` translation, absence of partial
+files, and successful retries on unchanged inputs. They use temporary
+files, synthetic replies and a local byte vocabulary.
+
+The full suite also counts formatted summary text using `cl100k_base`.
+For offline verification, provision its verified tokenizer cache in
+`TIKTOKEN_CACHE_DIR` beforehand. The model name lookup confirms that
+`gpt-4o-mini` maps to `o200k_base` without loading that vocabulary.
+These checks cover the local text budget only. They measure neither chat
+framing nor provider usage.
 
 ## Repository-standard checks
 
