@@ -19,7 +19,7 @@ method and reproduces findings on the retained sample. The
 
 ## Install and run
 
-Use Python 3.11 or newer in an isolated environment. Install the plotting and
+Use Python 3.12 or newer in an isolated environment. Install the plotting and
 text-analysis dependencies before running the offline checks:
 
 ```bash

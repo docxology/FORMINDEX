@@ -1,4 +1,4 @@
-# Runtime dependencies pinned for reproducible runs (Python 3.11+).
+# Runtime dependencies pinned for reproducible runs (Python 3.12+).
 chardet==5.2.0
 matplotlib==3.11.2
 seaborn==0.13.2

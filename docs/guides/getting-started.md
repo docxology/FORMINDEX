@@ -4,7 +4,7 @@ FORMINDEX (FORMIS INtegrated Database EXploration) is a collection of scripts fo
 
 ## Prerequisites
 
-- Python 3.11 or newer
+- Python 3.12 or newer
 - Dependencies from `requirements.txt` (and optionally `LLM_Methods/requirements.txt` for historical provider scripts)
 - No API key for the offline sample check or unit tests
 

@@ -8,7 +8,7 @@ description = "FORMINDEX (FORMIS INtegrated Database EXploration): scripts and r
 readme = "README.md"
 license = { text = "MIT" }
 authors = [{ name = "Daniel Ari Friedman", email = "daniel@activeinference.institute" }]
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 dependencies = [
     "chardet==5.2.0",
     "matplotlib==3.11.2",
@@ -33,7 +33,7 @@ Archive = "https://doi.org/10.5281/zenodo.13927024"
 testpaths = ["tests"]
 
 [tool.ruff]
-target-version = "py311"
+target-version = "py312"
 line-length = 120
 
 [tool.ruff.lint]

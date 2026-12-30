@@ -15,6 +15,10 @@ or DOI is minted by this documentation change.
 
 ### Fixed
 
+- Aligned the minimum Python version with the pinned scientific dependencies at 3.12.
+- Summary chunking advances even when the only space lies inside the overlap. It preserves whole Unicode characters and checks formatted user text against a local 7,000-token limit under `cl100k_base`.
+- Truncated, filtered, refused, blank or non-text replies fail the output. A failed forced refresh preserves the previous translation.
+- Summary and translation commands report failed outputs and exit nonzero on incomplete batches or missing inputs.
 - `Keyword_Analysis.py` now handles empty datasets and missing location data without raising.
 
 ## [0.3.0] - 2026-12-26

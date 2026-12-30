@@ -20,6 +20,15 @@ def requirement_lines(path):
 
 
 class RequirementsContractTests(unittest.TestCase):
+    def test_python_floor_matches_pinned_stack_and_setup_guides(self):
+        metadata = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+        self.assertEqual(metadata["project"]["requires-python"], ">=3.12")
+        self.assertEqual(metadata["tool"]["ruff"]["target-version"], "py312")
+        self.assertIn("Python 3.12+", (ROOT / "requirements.txt").read_text(encoding="utf-8"))
+        for guide in ("README.md", "docs/guides/getting-started.md", "docs/workflow.md", "docs/verification.md"):
+            with self.subTest(guide=guide):
+                self.assertIn("Python 3.12 or newer", (ROOT / guide).read_text(encoding="utf-8"))
+
     def test_runtime_requirements_are_exactly_pinned(self):
         for relative in ("requirements.txt", "LLM_Methods/requirements.txt", "requirements-dev.txt"):
             lines = requirement_lines(ROOT / relative)
