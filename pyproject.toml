@@ -3,7 +3,7 @@
 # package, and scripts are still run directly with python3 from the checkout.
 [project]
 name = "formindex"
-version = "0.3.0"
+version = "2026.12.30"
 description = "FORMINDEX (FORMIS INtegrated Database EXploration): scripts and retained analyses for the July 2024 FORMIS ant-literature bibliography"
 readme = "README.md"
 license = { text = "MIT" }

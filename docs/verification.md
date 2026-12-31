@@ -51,7 +51,7 @@ python Scripts/render_manuscript.py --root . --formats md,html --output-dir outp
 python Scripts/render_manuscript.py --root . --check
 ```
 
-Version `0.3.0` must agree across `pyproject.toml`, `CITATION.cff`, and the newest released `CHANGELOG.md` heading. The manuscript check verifies the seven listed sections exist, are non-empty, stay inside `docs/manuscript/`, and contain no unresolved placeholders, and that rendered output under `output/manuscript/` matches `render_manifest.json` SHA-256 digests.
+The [planned version](guides/versioning-and-releases.md) must agree across the project, citation, CodeMeta, manuscript and first versioned changelog heading. The manuscript check verifies the seven listed sections exist, are non-empty, stay inside `docs/manuscript/`, and contain no unresolved placeholders, and that rendered output under `output/manuscript/` matches `render_manifest.json` SHA-256 digests.
 
 Run the docxology compliance audit from a checkout of `docxology/template_docxology_public`:
 
@@ -67,9 +67,23 @@ The metadata-only `pyproject.toml` has no `src/<package>/__init__.py` because FO
 | --- | --- | --- |
 | Retained sample behavior | `python Scripts/Verify_FORMIS_Sample.py` | Parser, topic matching, and JSON exporters reproduce recorded sample counts offline |
 | Unit tests | `python -m unittest discover -s tests -v` | Real fixture and synthetic temporary-data regressions pass |
-| Versioning | `python Scripts/check_versioning.py` | `0.3.0` agrees in `pyproject.toml`, `CITATION.cff`, and `CHANGELOG.md` |
+| Versioning | `python Scripts/check_versioning.py` | `2026.12.30` agrees in `pyproject.toml`, `CITATION.cff`, and `CHANGELOG.md` |
 | Manuscript standard | `Scripts/render_manuscript.py` validate/render/`--check` | Listed sections and manifest digests are valid |
 | Full Template build | [rendering.md](rendering.md) | Pinned Template PDF/HTML render and validation reports; separate from the offline standard render |
+
+## Verify the retained summaries
+
+Six generated summaries contain 14 literal data values that look like
+relative Markdown links. Their apparent targets are `2`, `3`, `bl` and `+`.
+[The profile](../compliance_profile.yaml) lists those six paths individually.
+[The integrity test](../tests/test_publication_metadata.py) checks the entire
+file at each path against the SHA-256 recorded from
+[the reviewed source](https://github.com/docxology/FORMINDEX/tree/fbe3d662be87708d4f9e0a99e3878f80a7b3b870).
+Any change, including a new link, requires review. Leave the files intact.
+If a maintainer regenerates an output, remove its exclusion and inspect its
+links before deciding whether a new integrity record is appropriate.
+All other tracked Markdown stays in the link audit. The
+[rendering guide](rendering.md) explains how to generate the sample figure.
 
 ## Lint and coverage gates
 

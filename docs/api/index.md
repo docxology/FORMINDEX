@@ -1,6 +1,6 @@
 # API index — FORMINDEX
 
-Hand-maintained index of the script-collection interfaces for version `0.3.0`. FORMINDEX is not an importable Python package; the overview and file contracts are in [README.md](README.md), and the local workflow is in [../workflow.md](../workflow.md). Signatures and validation live in the linked files under [`Scripts/`](../../Scripts/Verify_FORMIS_Sample.py) and [`Methods/`](../../Methods/FORMINDEX_Methods.py).
+Hand-maintained index of the script-collection interfaces for development version `2026.12.30`. FORMINDEX is not an importable Python package; the overview and file contracts are in [README.md](README.md), and the local workflow is in [../workflow.md](../workflow.md). Signatures and validation live in the linked files under [`Scripts/`](../../Scripts/Verify_FORMIS_Sample.py) and [`Methods/`](../../Methods/FORMINDEX_Methods.py).
 
 ## Command-line entry points
 

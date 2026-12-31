@@ -1,12 +1,16 @@
 # Changelog
 
-All notable changes to `FORMINDEX` are documented here. The format follows
-[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
-[Semantic Versioning](https://semver.org/spec/v2.0.0.html). Version `0.3.0`
-aligns the declared metadata with the newest existing `0.3` tag line; no new tag
-or DOI is minted by this documentation change.
+FORMINDEX follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+New development versions use [calendar versioning](docs/guides/versioning-and-releases.md).
 
 ## [Unreleased]
+
+## [2026.12.30] (planned)
+
+### Changed
+
+- Align the development version across the project, citation, CodeMeta and manuscript. The Zenodo DOI still identifies version 0.1.
+- Check the exact bytes of six retained summaries whose data fields resemble Markdown links. Keep checking all other tracked Markdown for broken links.
 
 ### Added
 

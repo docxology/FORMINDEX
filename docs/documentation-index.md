@@ -1,6 +1,6 @@
 # Documentation index — FORMINDEX
 
-Complete index of tracked documentation for FORMINDEX at version `0.3.0`.
+Complete index of tracked documentation for FORMINDEX at development version `2026.12.30`.
 
 ## Standard documentation
 
