@@ -4,7 +4,7 @@
 
 The manuscript lives in `docs/manuscript/`:
 
-- `config.yaml` — paper metadata (`paper.title`, `paper.version = "0.3.0"`), authors, publication block, and ordered `files`
+- `config.yaml` — paper metadata (`paper.title`, `paper.version = "2026.12.30"`), authors, publication block, and ordered `files`
 - `references.bib` — bibliography
 - `00_abstract.md`, `01_introduction.md`, `02_methods.md`, `03_results.md`, `04_discussion.md`, `05_availability.md`, `99_references.md`
 - `claim-ledger.yaml` — quantitative claims tied to verifier artifacts

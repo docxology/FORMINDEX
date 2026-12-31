@@ -1,6 +1,6 @@
-[![DOI](https://zenodo.org/badge/869508969.svg)](https://doi.org/10.5281/zenodo.13927024)
-
 # FORMINDEX
+
+[Development version 2026.12.30](docs/guides/versioning-and-releases.md) · [Archived version 0.1](https://doi.org/10.5281/zenodo.13927024)
 
 FORMINDEX (FORMIS INtegrated Database EXploration) is a collection of scripts
 for the July 2024 FORMIS ant-literature bibliography. It parses bibliographic
@@ -14,8 +14,7 @@ Start with the [documentation](docs/README.md) for setup and file ownership.
 The [local workflow](docs/workflow.md) includes a fixture check that needs no
 external model API. The [manuscript](docs/manuscript/README.md) describes the
 method and reproduces findings on the retained sample. The
-[October 2024 report](Reports/FORMINDEX_10_13_2024.pdf) and
-[Zenodo archive](https://doi.org/10.5281/zenodo.13927024) preserve earlier work.
+[October 2024 report](Reports/FORMINDEX_10_13_2024.pdf) preserves earlier work.
 
 ## Install and run
 

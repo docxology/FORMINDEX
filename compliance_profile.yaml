@@ -49,19 +49,33 @@ manuscript:
     99_references) are the canonical manuscript sources and are listed in config.yaml.
 
 versioning:
-  scheme: semver-or-calver
+  scheme: calver
   sources:
     - pyproject.toml
     - CITATION.cff
     - CHANGELOG.md
+    - codemeta.json
+    - docs/manuscript/config.yaml
   package_layout: >-
     FORMINDEX is a script collection, not an installable package: there is no
     src/<package>/__init__.py. pyproject.toml is a metadata-only PEP 621 manifest
     with no build backend, so the versioning.package check is reported as a
     recommended warning and is expected for this layout.
   notes: >-
-    Version 0.3.0 aligns the declared metadata with the newest existing 0.3 tag
-    line. The Zenodo DOI 10.5281/zenodo.13927024 and retained reports are unchanged.
+    Use YYYY.MM.DD or YYYY.MM.DD.N for development. The 0.3.0 metadata
+    record corresponds to tag 0.3. DOI 10.5281/zenodo.13927024 identifies version 0.1.
+
+links:
+  # Literal field values resemble links in six archived outputs. The test
+  # in tests/test_publication_metadata.py pins each complete file by SHA-256.
+  exclude:
+    - LLM_Methods/Inputs_and_Outputs/Literature_ProSummary/Camponotus_bibliography_summary.md
+    - LLM_Methods/Inputs_and_Outputs/Literature_ProSummary/Formica_bibliography_summary.md
+    - LLM_Methods/Inputs_and_Outputs/Literature_ProSummary/Messor_bibliography_summary.md
+    - LLM_Methods/Inputs_and_Outputs/Literature_ProSummary/Monomorium_bibliography_summary.md
+    - LLM_Methods/Inputs_and_Outputs/Literature_ProSummary/Myrmica_bibliography_summary.md
+    - LLM_Methods/Inputs_and_Outputs/Literature_ProSummary/Pheidole_bibliography_summary.md
+  generated_prefixes: ["output/"]
 
 api_docs:
   directory: docs/api
