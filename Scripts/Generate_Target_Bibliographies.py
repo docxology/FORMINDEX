@@ -50,7 +50,7 @@ def save_targeted_bibliographies(targeted_bibliographies, output_dir):
         with open(output_file, 'w', encoding='utf-8') as f:
             json.dump(bibliography, f, ensure_ascii=False, indent=2)
 
-def main():
+def main() -> int:
     script_dir = os.path.dirname(os.path.abspath(__file__))
     project_root = os.path.dirname(script_dir)
     input_file = os.path.join(project_root, "Initial_Files", "FORMIS_2024_July_Bibtex.json")
@@ -59,7 +59,7 @@ def main():
     # Load FORMIS data
     formis_data = load_formis_data(input_file)
     if formis_data is None:
-        return
+        return 1
     
     # Generate targeted bibliographies
     targeted_bibliographies = generate_targeted_bibliographies(formis_data)
@@ -70,6 +70,7 @@ def main():
     print(f"Generated {len(targeted_bibliographies)} targeted bibliographies.")
     for term, bibliography in targeted_bibliographies.items():
         print(f"  - {term}: {len(bibliography)} entries")
+    return 0
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

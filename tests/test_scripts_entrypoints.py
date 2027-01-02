@@ -3,6 +3,7 @@
 import importlib.util
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import types
@@ -109,18 +110,26 @@ class GenerateTargetBibliographiesTests(unittest.TestCase):
             with mock.patch.object(
                 target_module, "__file__", str(root / "Scripts" / "Generate_Target_Bibliographies.py")
             ):
-                target_module.main()
+                self.assertEqual(target_module.main(), 0)
             output = root / "Targeted_Bibliographies" / "Formica" / "Formica_bibliography.json"
             self.assertTrue(output.exists())
 
-    def test_main_missing_input_writes_nothing(self):
+    def test_cli_missing_input_exits_unsuccessfully(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            (root / "Scripts").mkdir()
-            with mock.patch.object(
-                target_module, "__file__", str(root / "Scripts" / "Generate_Target_Bibliographies.py")
-            ):
-                target_module.main()
+            script = root / "Scripts" / "Generate_Target_Bibliographies.py"
+            script.parent.mkdir()
+            script.write_bytes(Path(target_module.__file__).read_bytes())
+
+            result = subprocess.run(
+                [sys.executable, str(script)],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("FORMIS_2024_July_Bibtex.json", result.stdout)
             self.assertFalse((root / "Targeted_Bibliographies").exists())
 
 
